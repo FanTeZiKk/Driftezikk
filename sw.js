@@ -1,6 +1,6 @@
 const root=self.registration.scope;
 const prefix='dz25-'+root+'-';
-const cacheName=prefix+'cimes-1';
+const cacheName=prefix+'cimes-2';
 const files=['index.html','manifest.webmanifest','icon.svg'].map(f=>new URL(f,root).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
