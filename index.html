@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1f3120">
-<meta name="driftezikk-version" content="2026-12-29-fusion-finale">
+<meta name="driftezikk-version" content="2026-12-29-mobile-feedback">
 <title>DRIFTEZIKK, le rallye de Louis</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&display=swap" rel="stylesheet">
 <style>
@@ -812,7 +812,7 @@
     opacity: 0.65;
   }
   #btnBoost.ready { opacity: 1; border-color: #facc15; color: #fef08a; box-shadow: 0 0 14px rgba(250, 204, 21, 0.55); }
-  #btnBoost.pressed { transform: translateY(3px); background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); color: #082f49; }
+  #btnBoost.pressed { transform: translateY(3px); background: linear-gradient(180deg, #a5f3fc 0%, #22d3ee 50%, #0284c7 100%); color: #082f49; border-color:#ecfeff; box-shadow:0 0 15px rgba(34,211,238,.65),inset 0 1px 5px #fff9; }
 
   #btnHandbrake {
     width: 78px;
@@ -1024,6 +1024,8 @@
       <button class="btn btn-sm" id="exhaustBtn" type="button"></button>
       <button class="btn btn-sm" id="sfxBtn" type="button"></button>
       <button class="btn btn-sm" id="qualityBtn" type="button"></button>
+      <button class="btn btn-sm" id="audioTestBtn" type="button">Tester le son</button>
+      <div id="audioStatus" role="status" style="align-self:center;font-size:.8rem;color:#cbd5e1">Son : en attente d'une interaction</div>
     </div>
     <button class="btn btn-sm" id="openRulesBtn" type="button">Règles Drift & Boost</button>
   </div>
@@ -1040,6 +1042,7 @@
       <div class="rule-box"><strong>5 Paliers Watermelon</strong><span>Étincelle → Fumée → Flamme → Éclair → Couronne Zikk avec multiplicateur x1 à x5.</span></div>
       <div class="rule-box"><strong>Figures & Bonus</strong><span>Transition +10×m, Super Drift +15×m, Long Drift +15×m, 360° +20×m, Frôle-mur +15.</span></div>
       <div class="rule-box"><strong>4 Balises Turbo</strong><span>Chaque balise lumineuse donne +38 % de boost et +15 pts. Active dès 18 % avec Shift ou BOOST.</span></div>
+      <div class="rule-box"><strong>Guide de virage</strong><span>Chevrons devant la voiture : vert = rythme conseillé, orange = ralentis, rouge = freine. Indication, pas de pilotage automatique.</span></div>
       <div class="rule-box"><strong>Collisions douces</strong><span>1er choc moyen = −25 % seulement sur le combo en cours. Gros mur frontal = combo perdu.</span></div>
     </div>
   </div>
@@ -1556,6 +1559,7 @@
     }
 
     currentTrack = { idx, def, samples, totalLen, zones, orbs, bales, tents, trees, rocks, grassPatches, worldMinX, worldMinY, worldW, worldH, skidScale, paths: buildRoadPaths(samples) };
+    currentTrack.drivingGuide=buildDrivingGuide(currentTrack);
     loadTrackRecords(idx);
   }
 
@@ -1631,18 +1635,51 @@
   let gravelGain = null, skidGain = null, rumbleGain=null, boostGain=null;
   let audioReady = false, masterGain=null, noiseBuffer=null, turboCharge=0, flutterCooldown=0, popCooldown=0;
 
-  function initAudio() {
+  let audioSessionSet=false, audioSilentPlayed=false;
+  function showAudioStatus(message) {
+    const status=$('audioStatus');
+    if(status) status.textContent=message||(!prefs.soundOn?'Son : coupé':audioCtx&&audioCtx.state==='running'?'Son : prêt':'Son : touche le jeu pour activer');
+    const btn=$('btnAudio');
+    if(btn) btn.setAttribute('aria-label',!prefs.soundOn?'Activer le son':audioCtx&&audioCtx.state==='running'?'Couper le son':'Réactiver le son');
+  }
+  function applyMasterVolume() {
+    if(!audioCtx||!masterGain)return;
+    try{masterGain.gain.setTargetAtTime(prefs.soundOn&&!state.paused?.76:0,audioCtx.currentTime,.025);}catch(_){}
+  }
+  // Appel direct dans le geste utilisateur (touchend/click/keydown). iOS peut
+  // créer un contexte suspendu ou l'interrompre lors d'un retour à l'accueil.
+  function resumeAudio() {
+    if(!audioCtx||!audioReady||!prefs.soundOn||state.paused)return Promise.resolve(false);
+    const ac=audioCtx;
     try {
-      if (audioReady) {
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
-        return;
+      if(!audioSessionSet&&navigator.audioSession){
+        try{navigator.audioSession.type='playback';audioSessionSet=true;}catch(_){}
       }
+      if(!audioSilentPlayed){
+        const src=ac.createBufferSource();
+        src.buffer=ac.createBuffer(1,1,ac.sampleRate);
+        src.connect(ac.destination);src.onended=()=>{try{src.disconnect();}catch(_){}};
+        src.start(0);audioSilentPlayed=true;
+      }
+      // Même un état WebKit "interrupted" est éligible à une reprise.
+      const result=ac.state==='running'?Promise.resolve():ac.resume();
+      return Promise.resolve(result).then(()=>{
+        if(ac!==audioCtx)return false;
+        applyMasterVolume();showAudioStatus();
+        return ac.state==='running';
+      }).catch(()=>{showAudioStatus('Son : retouche le jeu pour réessayer');return false;});
+    }catch(_){showAudioStatus('Son : retouche le jeu pour réessayer');return Promise.resolve(false);}
+  }
+  function initAudio() {
+    if(!prefs.soundOn||state.paused)return Promise.resolve(false);
+    try {
+      if(audioReady&&audioCtx&&audioCtx.state!=='closed')return resumeAudio();
       const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
+      if (!AudioContext){showAudioStatus('Son : Web Audio indisponible');return Promise.resolve(false);}
+      audioSilentPlayed=false;
       audioCtx = new AudioContext();
-      masterGain=audioCtx.createGain(); masterGain.gain.value=prefs.soundOn?0.76:0;
+      audioCtx.onstatechange=()=>{if(audioCtx&&audioCtx.state!=='running')audioSilentPlayed=false;showAudioStatus();};
+      masterGain=audioCtx.createGain(); masterGain.gain.value=0;
       const limiter=audioCtx.createDynamicsCompressor(); limiter.threshold.value=-12; limiter.ratio.value=5;
       masterGain.connect(limiter); limiter.connect(audioCtx.destination);
 
@@ -1711,13 +1748,24 @@
       rumbleGain=rollingNoise('lowpass',260,.6);
       boostGain=rollingNoise('bandpass',540,.9);
       audioReady = true;
+      return resumeAudio();
     } catch (e) {
-      audioReady = false; if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null;}
+      audioReady = false; if(audioCtx){try{audioCtx.close().catch(()=>{});}catch(_){}audioCtx=null;}
+      showAudioStatus('Son : initialisation impossible, réessaie');
+      return Promise.resolve(false);
     }
+  }
+  function testAudio(){
+    prefs.soundOn=true;sSet('dz_sound','1');syncSettingsUI();
+    showAudioStatus('Son : test en cours…');
+    initAudio().then(ok=>{
+      if(!ok){showAudioStatus('Son : retouche Tester le son');return;}
+      playTone(440,.18,.16);showAudioStatus('Signal joué : l’as-tu entendu ?');
+    });
   }
 
   function updateAudio(rpmNorm, speedAbs, vLatAbs, surface, gasOn) {
-    if (!audioReady || !audioCtx) return;
+    if (!audioReady || !audioCtx || audioCtx.state!=='running') return;
     try {
       const t = audioCtx.currentTime;
       const mute = !prefs.soundOn || state.paused || state.mode === 'title' || state.mode === 'finish';
@@ -1750,7 +1798,7 @@
   }
 
   function noiseBurst(t,dur,freq,vol,q) {
-    if(!audioReady||!noiseBuffer||!prefs.soundOn||prefs.exhaust==='off')return;
+    if(!audioReady||!noiseBuffer||!prefs.soundOn||audioCtx.state!=='running'||prefs.exhaust==='off')return;
     const src=audioCtx.createBufferSource(), f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();
     src.buffer=noiseBuffer;f.type='bandpass';f.Q.value=q;
     f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(Math.max(100,freq*.55),t+dur);
@@ -1759,17 +1807,17 @@
     src.start(t,.2,dur+.01);
   }
   function playTurboFlutter(strength) {
-    if(!audioReady||!prefs.soundOn||prefs.exhaust==='off'||flutterCooldown>0)return;
+    if(!audioReady||!prefs.soundOn||audioCtx.state!=='running'||prefs.exhaust==='off'||flutterCooldown>0)return;
     flutterCooldown=1.1;
     try{for(let i=0;i<4;i++)noiseBurst(audioCtx.currentTime+i*.067,.065,1450-i*125,(prefs.exhaust==='fort'?.065:.038)*strength*Math.pow(.75,i),4.8);}catch(_){}
   }
   function playExhaustPop(){
-    if(!audioReady||!prefs.soundOn||prefs.exhaust==='off'||popCooldown>0)return;
+    if(!audioReady||!prefs.soundOn||audioCtx.state!=='running'||prefs.exhaust==='off'||popCooldown>0)return;
     popCooldown=.65;
     try{noiseBurst(audioCtx.currentTime,.11,300,prefs.exhaust==='fort'?.12:.07,1.2);}catch(_){}
   }
   function playTone(freq, dur, vol = 0.1, type = "triangle") {
-    if (!audioReady || !prefs.soundOn || !audioCtx) return;
+    if (!audioReady || !prefs.soundOn || !audioCtx || audioCtx.state!=='running') return;
     try {
       const o = audioCtx.createOscillator();
       const g = audioCtx.createGain();
@@ -1785,7 +1833,7 @@
   }
 
   function playImpact(intensity) {
-    if (!audioReady || !prefs.soundOn || !audioCtx) return;
+    if (!audioReady || !prefs.soundOn || !audioCtx || audioCtx.state!=='running') return;
     try {
       const o = audioCtx.createOscillator();
       const g = audioCtx.createGain();
@@ -1855,7 +1903,7 @@
     state.driftGrace = 0; state.driftDir = 0; state.driftAccumAngle = 0;
     state.driftLongAwarded = false; state.driftSuperAwarded = false;
     state.tierIdx = 0; state.softHitUsed = false; state.wallGrazeCd = 0;
-    state.boost = 0; state.boostActive = false; state.wasBoosting = false;
+    state.boost = 0; state.boostActive = false; state.wasBoosting = false; boostVisual=boostPulse=0;boostVisualWasActive=false;
     state.flow = 100; state.hits = 0; state.hitCooldown = 0; state.hitstop = 0;
     turboCharge=0;flutterCooldown=0;popCooldown=0;
     currentTrack.orbs.forEach((o) => { o.active = true; });
@@ -2323,7 +2371,100 @@
     return path;
   }
 
+  // Guide visuel : courbes et positions pré-calculées, indépendant de la physique.
+  function arcSample(tr,d) {
+    const sm=tr.samples,len=tr.totalLen;d=((d%len)+len)%len;
+    let lo=0,hi=sm.length;
+    while(hi-lo>1){const m=(lo+hi)>>1;if(sm[m].dist<=d)lo=m;else hi=m;}
+    const a=sm[lo],b=sm[hi%sm.length],f=(d-a.dist)/Math.max(.001,(hi===sm.length?len:b.dist)-a.dist);
+    return {x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f),angle:normAngle(a.angle+normAngle(b.angle-a.angle)*f),surface:f<.5?a.surface:b.surface};
+  }
+  function buildDrivingGuide(tr){
+    const n=Math.ceil(tr.totalLen/20),step=tr.totalLen/n,points=[],curves=[];
+    for(let i=0;i<n;i++){
+      const d=i*step,p=arcSample(tr,d),c=normAngle(arcSample(tr,d+30).angle-arcSample(tr,d-30).angle);
+      points.push(p);curves.push(c);
+    }
+    const at=i=>curves[(i+n)%n];
+    for(let i=0;i<n;i++){
+      const p=points[i],local=(at(i-1)+at(i)*2+at(i+1))/4;
+      const lead=(at(i+3)+at(i+4)+at(i+5))/3,exit=(at(i-3)+at(i-4)+at(i-5))/3;
+      const offset=tr.def.roadWidth*clamp(local*.75-(lead+exit)*.21,-.28,.28);
+      p.x-=Math.sin(p.angle)*offset;p.y+=Math.cos(p.angle)*offset;
+      p.offset=offset;
+      p.bend=Math.max(Math.abs(at(i)),Math.abs(at(i+1)),Math.abs(at(i+2)));
+    }
+    for(let i=0;i<n;i++){
+      const a=points[(i+n-1)%n],b=points[(i+1)%n];
+      points[i].heading=Math.atan2(b.y-a.y,b.x-a.x);
+    }
+    return {points,step};
+  }
+  function guideSpeed(p,weather){
+    const grip=(p.surface==='asphalt'?1:.86)*(weather==='pluie'?.84:1);
+    return clamp(365/(1+p.bend*2.7),102,365)*grip;
+  }
+  function drawDrivingGuide(speed){
+    if(!prefs.raceLine||state.mode!=='race'||car.gear==='R')return;
+    const guide=currentTrack.drivingGuide,ps=guide.points,n=ps.length;
+    const base=Math.floor(currentTrack.samples[car.sampleIdx].dist/guide.step);
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    // Flèches détachées, à l'avant seulement. Pas de ruban dans le virage.
+    for(let k=3;k<=19;k+=2){
+      const p=ps[(base+k)%n],next=ps[(base+k+2)%n];
+      const target=Math.min(guideSpeed(p,prefs.weather),guideSpeed(next,prefs.weather));
+      const ratio=speed/target;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.heading);
+      ctx.globalAlpha=clamp(1.02-(k-3)*.035,.42,1);
+      ctx.beginPath();ctx.moveTo(-9,-12);ctx.lineTo(7,0);ctx.lineTo(-9,12);
+      ctx.lineWidth=7;ctx.strokeStyle='rgba(8,19,28,.76)';ctx.stroke();
+      ctx.lineWidth=3.6;ctx.strokeStyle=ratio>1.3?'#fb715e':ratio>1.03?'#fbbf24':'#6ee7b7';ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Turbo : petite traînée dans l'axe du véhicule, aucune couche opaque sur la piste.
+  let boostVisual=0,boostPulse=0,boostVisualWasActive=false;
+  function drawBoostTrail(power){
+    if(power<.015)return;
+    ctx.save();ctx.translate(car.x,car.y-3);ctx.rotate(car.angle);
+    const length=(24+Math.hypot(car.vx,car.vy)*.10)*power;
+    if(boostPulse>0){
+      const f=1-boostPulse/.28;
+      ctx.globalAlpha=.6*(1-f);
+      ctx.strokeStyle='#a5f3fc';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(-23-13*f,0,3+9*f,8+13*f,0,0,Math.PI*2);ctx.stroke();
+    }
+    for(const side of [-1,1]){
+      const y=side*5.7, flicker=.88+.12*Math.sin(state.time*31+side);
+      ctx.globalAlpha=.72*power;
+      ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.moveTo(-19,y-4);ctx.quadraticCurveTo(-31,y-5,-22-length*flicker,y);ctx.quadraticCurveTo(-31,y+5,-19,y+4);ctx.closePath();ctx.fill();
+      ctx.globalAlpha=.92*power;ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.moveTo(-19,y-2);ctx.lineTo(-21-length*.48*flicker,y);ctx.lineTo(-19,y+2);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawBoostEdges(power){
+    if(power<.015)return;
+    ctx.save();ctx.lineCap='round';
+    // Faibles traits sur les seuls 9% latéraux, pas de flash, pas de mouvement rotatif.
+    const count=prefs.quality==='eco'?6:12;
+    for(let i=0;i<count;i++){
+      const side=i%2===0?-1:1, u=((i*.173+state.time*(.75+(i%3)*.17))%1);
+      const x=side<0?viewW*(.012+.075*(i%3)/2):viewW*(.988-.075*(i%3)/2);
+      const y=u*viewH, len=(13+(i%4)*8)*power;
+      ctx.strokeStyle=i%3===0?'#d8fbff':'#38bdf8';ctx.globalAlpha=(.15+.22*Math.sin(Math.PI*u))*power;
+      ctx.lineWidth=i%3===0?2:1.2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-side*3,y+len);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function renderWorld(dt) {
+    const boosting=state.mode==='race'&&state.boostActive;
+    if(boosting&&!boostVisualWasActive)boostPulse=.28;
+    boostVisualWasActive=boosting;
+    boostPulse=state.mode==='race'?Math.max(0,boostPulse-dt):0;
+    boostVisual=state.mode==='race'?lerp(boostVisual,boosting?1:0,clamp(dt*(boosting?12:7),0,1)):0;
     const isPortrait = viewH > viewW;
     const lookX = car.x + car.vx * 0.42;
     const lookY = car.y + car.vy * 0.42;
@@ -2376,16 +2517,10 @@
     if(!currentTrack.detailPaths){
       const detail=buildDetailPaths(sm,w);detail.zones=new Path2D();
       for(const i of currentTrack.zones){const a=sm[i],b=sm[(i+1)%sm.length];detail.zones.moveTo(a.x,a.y);detail.zones.lineTo(b.x,b.y);}
-      detail.guide=[new Path2D(),new Path2D(),new Path2D()];
-      for(let i=0;i<sm.length;i+=2){const a=sm[i],b=sm[(i+2)%sm.length];let p=detail.guide[Math.abs(a.curv)>.75?2:Math.abs(a.curv)>.42?1:0];p.moveTo(a.x,a.y);p.lineTo(b.x,b.y);}
       currentTrack.detailPaths=detail;
     }
     const detail=currentTrack.detailPaths;
     ctx.strokeStyle='rgba(249,115,22,.28)';ctx.lineWidth=w*.78;ctx.lineCap='butt';ctx.stroke(detail.zones);ctx.lineCap='round';
-    if(prefs.raceLine&&state.mode==='race'){
-      ctx.lineWidth=4;ctx.setLineDash([12,12]);const colors=['rgba(74,222,128,.35)',speed>250?'rgba(250,204,21,.55)':'rgba(74,222,128,.35)',speed>210?'rgba(239,68,68,.65)':'rgba(74,222,128,.35)'];
-      detail.guide.forEach((p,i)=>{ctx.strokeStyle=colors[i];ctx.stroke(p);});ctx.setLineDash([]);
-    }
     ctx.lineWidth=9;ctx.strokeStyle='#dc2626';ctx.stroke(detail.red);ctx.strokeStyle='#f8fafc';ctx.stroke(detail.white);
 
     // Ligne de départ/arrivée
@@ -2401,6 +2536,8 @@
     ctx.restore();
 
     ctx.drawImage(skidCanvas, currentTrack.worldMinX, currentTrack.worldMinY, currentTrack.worldW, currentTrack.worldH);
+
+    drawDrivingGuide(speed);
 
     // 4 Balises Turbo
     const pulse = 1 + Math.sin(state.time * 6) * 0.14;
@@ -2472,6 +2609,7 @@
       });
     }
 
+    drawBoostTrail(boostVisual);
     drawCarVector(car.x, car.y, car.angle, car.steer * 0.48, LIVERIES[state.livery] || LIVERIES.blue, activeControls.brake || activeControls.hb, car.gear === 'R', car.backfireTimer > 0);
 
     const leafT = ['#2d5a2e', '#3a6b35', '#4c7e38'], pineT = ['#1e4326', '#25522d', '#2f6135'];
@@ -2484,19 +2622,6 @@
       ctx.fillStyle = tones[(tr.tone + 1) % 3]; ctx.beginPath(); ctx.arc(tr.x - 5, tr.y - 7, tr.r * 0.45, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
-
-    // Lignes de vitesse pendant le boost
-    if (state.boostActive && state.mode === 'race') {
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2 + state.time * 4;
-        const r1 = Math.min(viewW, viewH) * 0.32, r2 = Math.max(viewW, viewH) * 0.62;
-        ctx.moveTo(viewW / 2 + Math.cos(a) * r1, anchorY + Math.sin(a) * r1);
-        ctx.lineTo(viewW / 2 + Math.cos(a) * r2, anchorY + Math.sin(a) * r2);
-      }
-      ctx.stroke();
-    }
 
     // Météo (nightCanvas redimensionné UNIQUEMENT dans resize())
     if (prefs.weather === 'pluie') {
@@ -2527,6 +2652,7 @@
       nightCtx.restore();
       ctx.drawImage(nightCanvas, 0, 0, viewW, viewH);
     }
+    drawBoostEdges(boostVisual);
   }
 
   function drawMinimap(){
@@ -2677,11 +2803,13 @@
     $('pauseOverlay').classList.toggle('hidden', !p);
     clearInputs();accumulator=0;lastTs=0;
     $('btnEndlessEnd').classList.toggle('hidden',state.gameType!=='endless');
-    if (audioCtx) (p ? audioCtx.suspend() : audioCtx.resume()).catch(() => {});
+    // Pas de suspend/resume en rafale : pause par gain, reprise via geste.
+    if(p){applyMasterVolume();if(audioReady&&audioCtx&&audioCtx.state==='running')updateAudio(0,0,0,car.surface,false);}
+    else if(prefs.soundOn){initAudio();}
   }
 
   function toggleSound() {
-    prefs.soundOn = !prefs.soundOn;sSet('dz_sound',prefs.soundOn?'1':'0');if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(prefs.soundOn?.76:0,audioCtx.currentTime,.025);if(prefs.soundOn&&!state.paused)initAudio();
+    prefs.soundOn = !prefs.soundOn;sSet('dz_sound',prefs.soundOn?'1':'0');applyMasterVolume();if(prefs.soundOn&&!state.paused)initAudio();showAudioStatus();
     $('btnAudio').classList.toggle('off', !prefs.soundOn);
     syncSettingsUI();
   }
@@ -2759,12 +2887,12 @@
     $('ctrlModeBtn').classList.toggle('on', prefs.ctrlMode === 'onefinger');
     $('weatherBtn').textContent = `Météo : ${prefs.weather}`;
     $('gameTypeBtn').textContent = `Mode : ${state.gameType === 'chrono' ? 'Chrono' : (state.gameType === 'pure' ? 'Drift pur' : 'Sans Fin')}`;
-    $('raceLineBtn').textContent = `Trajectoire : ${prefs.raceLine ? 'Oui' : 'Non'}`;
+    $('raceLineBtn').textContent = `Guide de virage : ${prefs.raceLine ? 'Oui' : 'Non'}`;
     $('raceLineBtn').classList.toggle('on', prefs.raceLine);
     $('exhaustBtn').textContent = `Échappement : ${prefs.exhaust === 'doux' ? 'Doux' : (prefs.exhaust === 'fort' ? 'Fort' : 'Off')}`;
     $('exhaustBtn').classList.toggle('on', prefs.exhaust !== 'off');
     $('qualityBtn').textContent='Graphismes : '+({auto:'Auto',eco:'Éco',balanced:'Équilibré',ultra:'Ultra'}[prefs.quality]);
-    $('sfxBtn').textContent = `Son : ${prefs.soundOn ? 'Activé' : 'Coupé'}`;
+    $('sfxBtn').textContent = `Son : ${prefs.soundOn ? 'Activé' : 'Coupé'}`;showAudioStatus();
     $('btnAudio').classList.toggle('off', !prefs.soundOn);
     syncTouchLayout();
   }
@@ -3024,7 +3152,7 @@
       $('btnMenu').addEventListener('click', () => { setPause(false); state.mode = 'title'; showUI('title'); });
       $('btnPause').addEventListener('click', () => setPause(true));
       $('btnResume').addEventListener('click', () => setPause(false));
-      $('btnAudio').addEventListener('click', toggleSound);
+      $('btnAudio').addEventListener('click',()=>{if(prefs.soundOn&&(!audioCtx||audioCtx.state!=='running')&&!state.paused)initAudio();else toggleSound();});
 
       $('openGarageBtn').addEventListener('click', () => { renderLiveryList(); $('garageModal').classList.remove('hidden');renderGaragePreview(); });
       $('closeGarageBtn').addEventListener('click', () => $('garageModal').classList.add('hidden'));
@@ -3068,6 +3196,7 @@
         sSet('speciale_exhaust', prefs.exhaust);sSet('driftezikk_exhaust',prefs.exhaust); syncSettingsUI();
       });
       $('sfxBtn').addEventListener('click', toggleSound);
+      $('audioTestBtn').addEventListener('click',testAudio);
       $('qualityBtn').addEventListener('click',()=>{prefs.quality=({auto:'eco',eco:'balanced',balanced:'ultra',ultra:'auto'})[prefs.quality];sSet('dz_quality',prefs.quality);resize();syncSettingsUI();});
       $('btnEndlessEnd').addEventListener('click',()=>{if(state.gameType==='endless'&&state.mode==='race'){setPause(false);finishRace();}});
 
@@ -3075,7 +3204,16 @@
       syncSettingsUI();
       showUI('title');
 
-      document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+      function recoverAudioOnGesture(){
+        if(prefs.soundOn&&!state.paused&&(state.mode==='race'||state.mode==='countdown')&&(!audioCtx||audioCtx.state!=='running'))initAudio();
+      }
+      document.addEventListener('touchend',recoverAudioOnGesture,{passive:true,capture:true});
+      document.addEventListener('pointerup',recoverAudioOnGesture,true);
+      document.addEventListener('click',recoverAudioOnGesture,true);
+      document.addEventListener('keydown',recoverAudioOnGesture,true);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); else showAudioStatus(); });
+      window.addEventListener('pagehide',()=>setPause(true));
+      window.addEventListener('pageshow',()=>showAudioStatus());
       window.addEventListener('blur', () => {
         clearInputs();
       });
