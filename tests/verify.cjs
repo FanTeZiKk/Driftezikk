@@ -230,3 +230,18 @@ console.log('continuous lap',state.mode,state.raceTime.toFixed(2),car.sampleIdx,
 assert.equal(state.mode,'finish');assert(lift>0&&peak>2780&&roads.has('gravel')&&roads.has('asphalt')&&climates.size===6);
 `;
 run(target,fullLap,[844,390],{gpu:true});
+const turboTest=`
+init();startRace();state.mode='race';
+const press=ev=>{for(const f of $('btnBoost').listeners[ev])f({button:0,pointerId:6,preventDefault(){}})};
+function tap(){press('pointerdown');press('pointerup');simulate(STEP);updateHud()}
+tap();assert(!touchState.boost);state.boost=.8;touchState.gas=true;tap();assert(state.boostActive&&touchState.gas&&$('btnBoost').textContent==='STOP');
+tap();assert(!state.boostActive);tap();touchState.brake=true;simulate(STEP);touchState.brake=false;simulate(STEP);assert(!state.boostActive&&!touchState.boost);
+tap();setPause(true);setPause(false);simulate(STEP);assert(!state.boostActive);
+state.boost=.19;tap();for(let i=0;i<35;i++)simulate(STEP);assert(!state.boostActive&&!touchState.boost);
+state.boost=.6;simulate(STEP);assert(!state.boostActive);
+fx.holdBoost=true;press('pointerdown');simulate(STEP);assert(state.boostActive);press('pointercancel');simulate(STEP);assert(!state.boostActive);
+keyState.boost=true;simulate(STEP);assert(state.boostActive);keyState.boost=false;simulate(STEP);assert(!state.boostActive);
+$('fullHud').checked=true;$('fullHud').onchange();assert(document.body.classList.contains('fullHud')&&sJSON('rendu',{}).fullHud);
+console.log('HUD, tap to toggle, multitouch, brake, pause, depleted tank, hold, Shift OK');
+`;
+run(target,turboTest,[390,844],{gpu:true});run(target,turboTest,[844,390],{gpu:true});
