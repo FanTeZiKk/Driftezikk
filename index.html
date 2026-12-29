@@ -1728,10 +1728,11 @@
     function minDistToSpline(x, y) {
       let best = Infinity;
       for (let j = 0; j < samples.length; j += 3) {
-        const d = Math.hypot(x - samples[j].x, y - samples[j].y);
+        const dx = x - samples[j].x, dy = y - samples[j].y;
+        const d = dx * dx + dy * dy;
         if (d < best) best = d;
       }
-      return best;
+      return Math.sqrt(best);
     }
 
     const seed = (idx + 1) * 91;
@@ -1771,6 +1772,7 @@
 
     currentTrack = {
       idx, def, samples, totalLen, pacenotes,
+      paths: buildRoadPaths(samples),
       trees, rocks, bales, tents,
       worldMinX, worldMinY, worldW, worldH, skidScale
     };
@@ -2268,6 +2270,8 @@
     };
   }
 
+  const gearMaxKmh = [0, 38, 68, 100, 134, 168, 210];
+
   function stepPhysics(dt, ctrl, isDemo) {
     if (state.hitCooldown > 0) state.hitCooldown -= dt;
 
@@ -2422,7 +2426,6 @@
     // Boîte automatique 6 rapports (1200 -> 8000 RPM)
     const speedAbs = Math.hypot(car.vx, car.vy);
     const kmh = Math.round(speedAbs * 0.42);
-    const gearMaxKmh = [0, 38, 68, 100, 134, 168, 210];
 
     if (vF < -8) {
       car.gear = 'R';
@@ -2709,17 +2712,18 @@
     const samples = currentTrack.samples;
     const w = currentTrack.def.roadWidth;
 
-    ctx.beginPath();
-    samples.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-    ctx.closePath();
+    const paths = currentTrack.paths;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(130, 102, 62, 0.55)';
     ctx.lineWidth = w + 26;
-    ctx.stroke();
+    ctx.stroke(paths.outline);
 
-    drawTrackSurface('gravel', w, gravelPattern);
-    drawTrackSurface('asphalt', w, asphaltPattern);
+    ctx.lineWidth = w;
+    ctx.strokeStyle = gravelPattern;
+    ctx.stroke(paths.gravel);
+    ctx.strokeStyle = asphaltPattern;
+    ctx.stroke(paths.asphalt);
 
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
@@ -2899,24 +2903,32 @@
     ctx.restore();
   }
 
-  function drawTrackSurface(type, width, pattern) {
-    const samples = currentTrack.samples;
-    ctx.strokeStyle = pattern;
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
+  // La géométrie est fixe pendant toute la spéciale. Seule la caméra change.
+  function buildRoadPaths(samples) {
+    const outline = new Path2D();
+    outline.moveTo(samples[0].x, samples[0].y);
+    for (let i = 1; i < samples.length; i++) outline.lineTo(samples[i].x, samples[i].y);
+    outline.closePath();
+    return {
+      outline,
+      gravel: buildSurfacePath(samples, 'gravel'),
+      asphalt: buildSurfacePath(samples, 'asphalt')
+    };
+  }
+
+  function buildSurfacePath(samples, type) {
+    const path = new Path2D();
     let drawing = false;
     for (let i = 0; i <= samples.length; i++) {
       const s = samples[i % samples.length];
       if (s.surface === type) {
-        if (!drawing) { ctx.moveTo(s.x, s.y); drawing = true; }
-        else ctx.lineTo(s.x, s.y);
+        if (!drawing) { path.moveTo(s.x, s.y); drawing = true; }
+        else path.lineTo(s.x, s.y);
       } else {
-        if (drawing) { ctx.lineTo(s.x, s.y); drawing = false; }
+        if (drawing) { path.lineTo(s.x, s.y); drawing = false; }
       }
     }
-    ctx.stroke();
+    return path;
   }
 
   function drawCarVector(x, y, angle, steerAngle, liver, braking, reversing, backfire) {
@@ -3035,17 +3047,26 @@
     const ox = mw / 2 - (tr.worldMinX + tr.worldW / 2) * sc;
     const oy = mh / 2 - (tr.worldMinY + tr.worldH / 2) * sc;
 
-    mctx.lineWidth = 4;
-    mctx.lineCap = 'round';
-    for (let i = 0; i < tr.samples.length; i += 2) {
-      const a = tr.samples[i];
-      const b = tr.samples[(i + 2) % tr.samples.length];
-      mctx.strokeStyle = a.surface === 'asphalt' ? '#cbd5e1' : '#d97706';
-      mctx.beginPath();
-      mctx.moveTo(a.x * sc + ox, a.y * sc + oy);
-      mctx.lineTo(b.x * sc + ox, b.y * sc + oy);
-      mctx.stroke();
+    // Seuls les marqueurs de la voiture et du fantôme changent à chaque image.
+    if (!tr.mapLayer || tr.mapLayer.width !== mw || tr.mapLayer.height !== mh) {
+      const layer = document.createElement('canvas');
+      layer.width = mw;
+      layer.height = mh;
+      const map = layer.getContext('2d');
+      map.lineWidth = 4;
+      map.lineCap = 'round';
+      for (let i = 0; i < tr.samples.length; i += 2) {
+        const a = tr.samples[i];
+        const b = tr.samples[(i + 2) % tr.samples.length];
+        map.strokeStyle = a.surface === 'asphalt' ? '#cbd5e1' : '#d97706';
+        map.beginPath();
+        map.moveTo(a.x * sc + ox, a.y * sc + oy);
+        map.lineTo(b.x * sc + ox, b.y * sc + oy);
+        map.stroke();
+      }
+      tr.mapLayer = layer;
     }
+    mctx.drawImage(tr.mapLayer, 0, 0);
 
     if (state.mode === 'race' && ghostPlayback.length > 2) {
       const gp = sampleGhost(state.raceTime, ghostPlayback);
