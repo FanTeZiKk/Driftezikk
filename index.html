@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1730">
-<meta name="driftezikk-version" content="2026-12-29-cimes-1">
+<meta name="driftezikk-version" content="2026-12-29-cimes-2">
 <title>DRIFTEZIKK, le rallye de Louis</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg">
 <style>
@@ -1043,6 +1043,45 @@ input[type=range]{touch-action:none}
 #summitHud,#panelHud{font:800 11px/1.45 system-ui;color:#b5edff;text-shadow:0 1px 3px #000;white-space:nowrap;letter-spacing:.03em}
 #panelHud{color:#ffd69f}
 @media(max-height:460px){#titleOverlay .tools>*{padding-block:4px}.summit canvas{height:61px}}
+/* HUD course : conserver un axe de vision libre entre les deux pouces. */
+#hud .chrono-box,#minimapCanvas,#hud .live-drift-pill,#hud #flowWrap,#codFeed .cod-entry,#telemetryWrap .telemetry-bar{
+ background:transparent;border:0;box-shadow:none;padding:0;text-shadow:0 1px 3px #030817,0 0 6px #030817
+}
+#minimapCanvas{filter:drop-shadow(0 1px 2px #020617) drop-shadow(0 0 2px #030819aa);width:84px;height:58px}
+#hud .chrono-box{padding-left:8px;border-left:3px solid #65e9ff;line-height:1.15}
+#chronoMain{font-size:20px;letter-spacing:.025em}
+#hud .icon-btn{width:44px;height:44px;background:#08132448;border:1px solid #ffffff52;box-shadow:none;border-radius:50%;text-shadow:0 1px 3px #000}
+#hud .hud-tl{gap:4px}
+#hud .live-drift-pill{gap:5px}
+#hud #liveDriftTier{font-size:18px}
+#codFeed .cod-entry{font-size:12px}
+#telemetryWrap .telemetry-bar{gap:6px}
+#gearBadge{background:#07153060;border:1px solid #87edff;color:#aff5ff;font-size:13px;width:21px;height:21px}
+#telemetryWrap #boostBar{height:4px;border:0;box-shadow:0 1px 3px #0009;background:#07152888}
+#boostBar.go #boostFill{background:#4deaff}
+#touchControls .steer-pad:not(.pressed){border:1px solid #ffffff73;background:#0b152d40;box-shadow:none;text-shadow:0 2px 6px #000}
+#touchControls .pedal:not(.pressed) i{border:1px solid #ffffff8c;box-shadow:none;background:linear-gradient(#14233840,#0a142a70)}
+#touchControls #btnGas:not(.pressed) i{border-bottom:3px solid #52dfaf}
+#touchControls #btnBrake:not(.pressed) i{border-bottom:3px solid #ff8673}
+#touchControls #btnBoost{width:76px;height:54px;border-radius:18px;position:relative;font-size:13px;letter-spacing:.04em}
+#btnBoost:not(.pressed){background:#04142b88;border:1px solid #9aebff;box-shadow:none}
+#btnBoost.ready:not(.pressed){border:2px solid #ffd558;color:#fff4af}
+#btnBoost::after{content:'';position:absolute;bottom:8px;left:15%;width:70%;height:4px;border-radius:5px;background:linear-gradient(90deg,currentColor var(--charge,0%),#ffffff30 0)}
+body:not(.fullHud) :is(#chronoBest,#driftPill,#surfacePill,#rpmStrip,#summitHud){display:none}
+body:not(.fullHud) #codFeed .cod-entry:not(:last-child){display:none}
+body:not(.fullHud) #telemetryWrap{top:calc(var(--safe-t) + 32px);left:calc(var(--safe-l) + 91px);bottom:auto;transform:none}
+body:not(.fullHud) .telemetry-bar{display:grid;grid-template-columns:auto auto;gap:3px 5px}
+body:not(.fullHud) #speedVal{font-size:23px}
+body:not(.fullHud) #boostBar,body:not(.fullHud) #lapPill{grid-column:span 2;width:100%}
+body:not(.fullHud) #lapPill{font-size:12px}
+body:not(.fullHud) #panelHud{font-size:12px}
+@media(max-width:540px){
+ #hud #flowWrap{top:114px;position:relative}
+ #hud #liveDriftHud{transform-origin:top right;scale:.85}
+ #codFeed{max-width:42vw;text-align:right}
+ .fullHud #telemetryWrap{bottom:calc(var(--safe-b) + 22px);max-width:94vw}
+ .fullHud .telemetry-bar{flex-wrap:wrap;justify-content:center}
+}
 </style>
 </head>
 <body>
@@ -1156,6 +1195,7 @@ input[type=range]{touch-action:none}
       <div id="audioStatus" role="status" style="align-self:center;font-size:.8rem;color:#cbd5e1">Son : en attente d'une interaction</div>
     </div>
 <div id="advanced">
+<label><input id="fullHud" type="checkbox"> Affichage détaillé</label><label><input id="holdBoost" type="checkbox"> Maintenir BOOST</label>
 <label id="damageRow">Dégâts<select id="damageMode"><option value="off">Désactivés</option><option value="visual">Visuels</option><option value="mechanical">Mécaniques</option></select></label>
 <label><input id="crashOn" type="checkbox"> Collisions du décor</label><small>La voiture est réparée à chaque départ.</small>
 <label><input id="fxShadow" type="checkbox"> Ombres</label><label><input id="fxWet" type="checkbox"> Reflets</label>
@@ -1181,7 +1221,7 @@ input[type=range]{touch-action:none}
       <div class="rule-box"><strong>Trois étoiles par piste</strong><span>Vise l’argent en chrono, dépasse l’objectif drift ou boucle le chrono sans choc. Gymkhana et Drift libre sont hors classement.</span></div>
       <div class="rule-box"><strong>5 Paliers Watermelon</strong><span>Étincelle → Fumée → Flamme → Éclair → Couronne Zikk avec multiplicateur x1 à x5.</span></div>
       <div class="rule-box"><strong>Figures & Bonus</strong><span>Transition +10×m, Super Drift +15×m, Long Drift +15×m, 360° +20×m, Frôle-mur +15.</span></div>
-      <div class="rule-box"><strong>4 Balises Turbo</strong><span>Chaque balise lumineuse donne +38 % de boost et +15 pts. Active dès 18 % avec Shift ou BOOST.</span></div>
+      <div class="rule-box"><strong>4 Balises Turbo</strong><span>Chaque balise lumineuse donne +38 % de boost et +15 pts. Dès 18 %, touche BOOST une fois pour démarrer, puis à nouveau pour couper. Le frein ou une jauge vide le coupe aussi. Sur clavier, maintiens Shift.</span></div>
       <div class="rule-box"><strong>Guide de virage</strong><span>Chevrons devant la voiture : vert = rythme conseillé, orange = ralentis, rouge = freine. Indication, pas de pilotage automatique.</span></div>
       <div class="rule-box"><strong>Collisions douces</strong><span>1er choc moyen = −25 % seulement sur le combo en cours. Gros mur frontal = combo perdu.</span></div>
     </div>
@@ -1278,7 +1318,7 @@ input[type=range]{touch-action:none}
 
   <div id="pedalsZone">
     <div class="aux-row">
-      <button class="pedal-btn" id="btnBoost" type="button">BOOST</button>
+      <button class="pedal-btn" id="btnBoost" type="button" aria-pressed="false" aria-label="Boost">BOOST</button>
       <div class="pedal-btn" id="btnHandbrake">
         <b>FAM</b>
         <svg viewBox="0 0 80 50" aria-hidden="true">
@@ -1568,7 +1608,7 @@ input[type=range]{touch-action:none}
     if(!['off','visual','mechanical'].includes(fx.damage))fx.damage='visual';
     $('damageMode').value=fx.damage;
     $('damageMode').onchange=e=>{fx.damage=e.target.value;storeFx()};
-    for(const [id,k] of [['crashOn','impact'],['fxShadow','shadows'],['fxWet','wet'],['fxDust','dust'],['fxStats','stats'],['southpaw','lefty']]){
+    for(const [id,k] of [['fullHud','fullHud'],['holdBoost','holdBoost'],['crashOn','impact'],['fxShadow','shadows'],['fxWet','wet'],['fxDust','dust'],['fxStats','stats'],['southpaw','lefty']]){
       const el=$(id);el.checked=fx[k];el.onchange=()=>{fx[k]=el.checked;storeFx()};
     }
     for(const id of ['size','height','sensitivity','camera']){
@@ -1587,9 +1627,10 @@ input[type=range]{touch-action:none}
       }catch(e){$('offline').textContent='Cache hors connexion indisponible';}
     }
   }
-  const fx={impact:true,damage:'visual',shadows:true,wet:true,dust:true,stats:false,lefty:false,size:100,height:0,sensitivity:100,camera:'relief',...sJSON('rendu',{})};
+  const fx={fullHud:false,holdBoost:false,impact:true,damage:'visual',shadows:true,wet:true,dust:true,stats:false,lefty:false,size:100,height:0,sensitivity:100,camera:'relief',...sJSON('rendu',{})};
   function storeFx(){
     sSet('rendu',JSON.stringify(fx));
+    document.body.classList.toggle('fullHud',fx.fullHud);
     document.body.classList.toggle('lefty',fx.lefty);
     document.body.style.setProperty('--shift',fx.height+'px');
     document.body.style.setProperty('--padscale',String(fx.size/100));
@@ -2459,6 +2500,10 @@ input[type=range]{touch-action:none}
     state.driftGrace = 0; state.driftDir = 0; state.driftAccumAngle = 0;
     state.driftLongAwarded = false; state.driftSuperAwarded = false;
     state.tierIdx = 0; state.softHitUsed = false; state.wallGrazeCd = 0;
+    touchState.boost=false;
+    $('btnBoost').classList.remove('pressed');$('btnBoost').classList.remove('ready');
+    $('btnBoost').textContent='BOOST';$('btnBoost').setAttribute('aria-pressed','false');
+    $('btnBoost').style.setProperty('--charge','0%');$('boostFill').style.width='0%';
     state.boost = 0; state.boostActive = false; state.wasBoosting = false; boostVisual=boostPulse=0;boostVisualWasActive=false;
     state.flow = 100; state.hits = 0; state.hitCooldown = 0; state.hitstop = 0;
     turboCharge=0;flutterCooldown=0;popCooldown=0;
@@ -2563,6 +2608,7 @@ input[type=range]{touch-action:none}
     // Boost manuel (Shift / bouton BOOST dès 18%)
     if (!isDemo) {
       const canBoost = state.boostActive ? state.boost > 0.01 : state.boost >= 0.18;
+      if(!fx.holdBoost&&(!canBoost||ctrl.brake))touchState.boost=false;
       state.boostActive = !!(ctrl.boost && canBoost && !ctrl.brake);
       if (state.boostActive) {
         if (!state.wasBoosting) playTurboFlutter(0.85);
@@ -4655,7 +4701,27 @@ input[type=range]{touch-action:none}
       const end = (e) => { set.delete(e.pointerId); if (!set.size) touchState[prop] = false; };
       el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
     };
-    bindPedal('btnGas', 'gas'); bindPedal('btnBrake', 'brake'); bindPedal('btnHandbrake', 'hb'); bindPedal('btnBoost', 'boost');
+    bindPedal('btnGas', 'gas'); bindPedal('btnBrake', 'brake'); bindPedal('btnHandbrake', 'hb');const turbo=$('btnBoost');
+    const toggleTurbo=()=>{
+      if(state.mode!=='race'||state.paused)return;
+      if(touchState.boost){touchState.boost=false;vibrate(10);return;}
+      if(state.boost<.18||touchState.brake||keyState.brake||oneFingerBrake)return;
+      touchState.boost=true;vibrate(16);
+    };
+    let boostPointer=null;
+    turbo.addEventListener('pointerdown',e=>{
+      if(e.button!==0||state.paused||state.mode!=='race')return;
+      e.preventDefault();initAudio();
+      if(!fx.holdBoost){toggleTurbo();return;}
+      boostPointer=e.pointerId;
+      try{turbo.setPointerCapture(e.pointerId)}catch(_){}
+      touchState.boost=true;vibrate(10);
+    });
+    const releaseTurbo=e=>{
+      if(e.pointerId===boostPointer){touchState.boost=false;boostPointer=null;}
+    };
+    for(const ev of ['pointerup','pointercancel','lostpointercapture'])turbo.addEventListener(ev,releaseTurbo);
+    turbo.addEventListener('click',e=>{if(e.detail===0)toggleTurbo()});
 
     // Mode 1 doigt
     const ofz = $('oneFingerZone');
@@ -5034,7 +5100,11 @@ input[type=range]{touch-action:none}
           $('boostBar').classList.toggle('ready', state.boost >= 0.18 && !state.boostActive);
           $('boostBar').classList.toggle('go', state.boostActive);
           $('btnBoost').classList.toggle('ready', state.boost >= 0.18);
-          $('btnBoost').classList.toggle('pressed', state.boostActive);
+          const turbo=$('btnBoost'),label=state.boostActive&&!fx.holdBoost&&touchState.boost?'STOP':'BOOST';
+          turbo.style.setProperty('--charge',Math.round(state.boost*100)+'%');
+          if(turbo.textContent!==label)turbo.textContent=label;
+          turbo.setAttribute('aria-pressed',String(state.boostActive));
+          turbo.classList.toggle('pressed',state.boostActive);
           $('padLeft').classList.toggle('pressed', activeControls.left);
           $('padRight').classList.toggle('pressed', activeControls.right);
           $('btnGas').classList.toggle('pressed', activeControls.gas);
