@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1730">
-<meta name="driftezikk-version" content="1.7.6">
-<title>DRIFTEZIKK V1.7.6 — Rally &amp; Expeditions</title>
+<meta name="driftezikk-version" content="1.8.0">
+<title>DRIFTEZIKK V1.8.0 — Rally &amp; Expeditions</title>
 <meta name="description" content="Drive, drift and explore 14 routes in DRIFTEZIKK, a free arcade rally game.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg">
 <style>
@@ -1091,7 +1091,16 @@ body:not(.fullHud) #panelHud{font-size:12px}
 .dz-ad-row.hidden{display:none!important}
 #garageCanvas{touch-action:none;cursor:grab;border:1px solid #546174;background:#17202b}#garageCanvas:active{cursor:grabbing}.garage-view-controls{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#aab8ca}.garage-view-controls button{padding:7px 12px;background:#253343;color:white;border:1px solid #526479;border-radius:8px}#mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px}#liveryList .livery-chip{display:flex;flex-direction:column;align-items:center;min-width:94px;padding:8px;gap:4px}#liveryList svg{width:88px;height:58px;background:#111c2c;border-radius:8px}#languageChoice{display:flex;align-items:center;gap:8px;justify-content:center;padding:6px}#languageChoice select{padding:8px;background:#243449;color:white;border:1px solid #718096;border-radius:8px}#garageModal .modal-card{width:min(1200px,100%);max-width:100%;max-height:100dvh}#garageCanvas{width:100%;height:clamp(220px,48dvh,520px);aspect-ratio:auto;max-width:none;display:block;border:0;border-radius:12px;background:#26313d;box-sizing:border-box}@media(max-height:500px){#garageCanvas{height:clamp(190px,65dvh,330px)}}
 </style>
-</head>
+<style>
+.dzLab{background:#101a2b;border:1px solid #53667c;padding:12px;border-radius:14px;color:#eef6ff;margin:8px 0}
+.dzLab label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;font-size:13px}
+.dzLab input,.dzLab select{max-width:52%;accent-color:#ff8b38}
+.dzLab summary{font-weight:900;color:#ffb570;cursor:pointer}
+.dzLab canvas{display:block;width:100%;touch-action:none;border-radius:10px}
+#pilotView{position:fixed;inset:0;pointer-events:none;z-index:2;display:none;background:linear-gradient(68deg,#111923 7%,transparent 7.3%),linear-gradient(-68deg,#111923 7%,transparent 7.3%),linear-gradient(#151f2b 4%,transparent 4.3%,transparent 82%,#141925 83%)}
+#pilotView:after{content:'';position:absolute;bottom:-24vh;left:50%;width:36vh;height:36vh;border:3vh solid #293445;border-top-color:#f58b3e;border-radius:50%;transform:translateX(-50%) rotate(var(--steer))}
+#roadInfo{position:fixed;z-index:14;left:50%;top:16%;transform:translateX(-50%);border-radius:24px;padding:7px 14px;background:#0d182ddd;color:#fff;border:1px solid #ffe796;font-weight:bold;max-width:72vw}
+</style></head>
 <body><div id="firstDriveHint" class="hidden" role="status" aria-live="polite"></div>
 
 <canvas id="world3Canvas" aria-hidden="true"></canvas><canvas id="gameCanvas"></canvas><div id="timings" class="hidden"></div>
@@ -1129,7 +1138,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
 <div id="routeModal" class="modal-backdrop hidden"><div class="modal-card panel route-modal"><div class="modal-head"><div class="modal-title">Choose a route</div><button class="btn btn-sm" id="closeRouteBtn">Close</button></div><div class="track-grid route-grid" id="trackGrid"></div></div></div>
 <div id="accountModal" class="modal-backdrop hidden"><div class="modal-card panel account-modal"><div class="modal-head"><div class="modal-title">Local save</div><button class="btn btn-sm" id="closeAccountBtn">Close</button></div><p id="accountStatus">Coins, records and vehicles are stored on this device. Clearing browser data will remove your progress. Cloud sync is not yet available.</p></div></div>
 <!-- MODALE GARAGE -->
-<div id="garageModal" class="modal-backdrop hidden">
+<div id="pilotView"></div><button id="roadInfo" class="hidden"></button><div id="garageModal" class="modal-backdrop hidden">
   <div class="modal-card panel">
     <div class="modal-head">
       <div class="modal-title">GARAGE</div>
@@ -1195,7 +1204,12 @@ body:not(.fullHud) #panelHud{font-size:12px}
         <div id="gyroStatus" role="status">Hold the phone straight, then enable tilt.</div>
       </div>
       <button class="btn btn-sm" id="weatherBtn" type="button"></button>
-<select id="camera" aria-label="Camera"><option value="relief">WebGL 3D view</option><option value="classic">Top-down view</option></select>
+<details class="dzLab"><summary>APEX · Camera & FPS</summary>
+<label>View<select id="view2"><option value="0">Chase</option><option value="1">Hood</option><option value="2">Cockpit</option></select></label>
+<label>FOV<input type="range" min="48" max="90" value="60" id="fov2"></label>
+<label>Distance<input type="range" min="80" max="145" value="100" id="dist2"></label>
+<label>Motion<input type="range" min="0" max="100" value="45" id="motion2"></label>
+<label>FPS<select id="cap2"><option value="0">Auto</option><option value="30">30 · Eco</option><option>60</option><option>90</option><option>120</option></select></label></details><select id="camera" aria-label="Camera"><option value="relief">WebGL 3D view</option><option value="classic">Top-down view</option></select>
       <button class="btn btn-sm" id="raceLineBtn" type="button"></button>
       <button class="btn btn-sm" id="exhaustBtn" type="button"></button>
       <button class="btn btn-sm" id="sfxBtn" type="button"></button>
@@ -1609,6 +1623,17 @@ body:not(.fullHud) #panelHud{font-size:12px}
   if(!Array.isArray(profile.owned))profile.owned=[];
   if(!Array.isArray(profile.mods))profile.mods=[];
   if(!Number.isInteger(profile.id)||!models[profile.id]?.name||models[profile.id].stars>totalStars())profile.id=0;
+  const opt=sJSON('dz-v2-options',{})||{}, tuning=sJSON('dz-setups',{})||{};
+  let tune=[0,0,0,0,0,0,0,0],motionZ=0,lastPaint=0,roam=false,photo=false,orbit=0,zoom2=120;
+  const fr2=()=>sGet('dz-language')==='fr',L2=(a,b)=>fr2()?b:a;
+  const engines=['I4 Turbo','Boxer 4','Flat 4 Turbo','I6','V8','Rotary','I4 Diesel','V6 Diesel'];
+  const particlePool=[];
+  function cameraPanel(){
+    for(const id of ['view2','fov2','dist2','motion2','cap2']){
+      const e=$(id);if(Number.isFinite(opt[id]))e.value=opt[id];
+      e.oninput=()=>{opt[id]=+e.value;sSet('dz-v2-options',JSON.stringify(opt))};
+    }
+  }
   let pick=profile.id;
   let workCategory='paint',workPreview=null,previewRendering=false,garageAngle=-.9,garageAuto=true,garageDrag=null,garageTick=0;
   document.addEventListener('visibilitychange',()=>{garageTick=0;});
@@ -2149,16 +2174,17 @@ body:not(.fullHud) #panelHud{font-size:12px}
       engOsc1 = audioCtx.createOscillator();
       engOsc2 = audioCtx.createOscillator();
       // Two revolutions per cycle. Four pulses, with unequal exhaust runners.
-      const pulseWave=(count,falloff)=>{
+      const pulseWave=(count,falloff,uneven=0)=>{
         const re=new Float32Array(65),im=new Float32Array(65);
         for(let k=1;k<65;k++)for(let j=0;j<count;j++){
-          const phase=2*Math.PI*k*(j/count+[0,.004,-.006,.002][j]);
-          const a=[1,.78,.93,.84][j]*Math.exp(-k*falloff);
+          const phase=2*Math.PI*k*(j/count+([0,.004,-.006,.002][j%4]+(j%2)*uneven));
+          const a=[1,.78,.93,.84][j%4]*Math.exp(-k*falloff);
           re[k]+=a*Math.cos(phase);im[k]-=a*Math.sin(phase);
         }
         return audioCtx.createPeriodicWave(re,im);
       };
-      engOsc1.setPeriodicWave(pulseWave(4,.051));
+      const voices=[4,4,4,6,8,3,4,6].map((n,i)=>pulseWave(n,[.051,.065,.044,.055,.042,.032,.087,.078][i],[0,.055,.04,.003,.022,0,.03,.015][i]));
+      engOsc1.voices=voices;engOsc1.setPeriodicWave(voices[profile.id]);
       engOsc2.setPeriodicWave(pulseWave(2,.19));
       engFilter=audioCtx.createBiquadFilter();
       engFilter.type='lowpass';engFilter.Q.value=.55;
@@ -2174,6 +2200,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
       engOsc1.connect(engFilter);
       engOsc2.connect(engFilter);
       engFilter.connect(pipe);pipe.connect(drive);drive.connect(steel);steel.connect(engGain);
+      const echo=audioCtx.createDelay(.4),reverb=audioCtx.createGain();echo.delayTime.value=.134;reverb.gain.value=0;
+      steel.connect(echo);echo.connect(reverb);reverb.connect(engGain);engOsc1.room=reverb;
       engGain.connect(masterGain);
       engOsc1.start();
       engOsc2.start();
@@ -2262,15 +2290,17 @@ body:not(.fullHud) #panelHud{font-size:12px}
         return;
       }
 
+      engOsc1.room.gain.setTargetAtTime(currentTrack?.samples[car.sampleIdx]?.tunnel?.29:0,t,.09);
       const r=clamp(rpmNorm,0,1),load=gasOn&&!(car.shiftCutTimer>0);
-      const cycle=(1200+6800*r)/120*vehicle().pitch;
+      if(engOsc1.voiceId!==profile.id){engOsc1.voiceId=profile.id;engOsc1.setPeriodicWave(engOsc1.voices[profile.id]);}
+      const cycle=(1200+6800*r)/120*vehicle().pitch*(profile.id>=6?.68:1);
       engOsc1.frequency.setTargetAtTime(cycle,t,.022);
       engOsc2.frequency.setTargetAtTime(cycle*1.003,t,.032);
       engFilter.frequency.setTargetAtTime((load?790:390)+r*(load?2650:970),t,.045);
       intake.frequency.setTargetAtTime(360+r*1550,t,.05);
       exhaustAir.gain.setTargetAtTime(load?.22+.34*r:.075,t,.03);
       engGain.gain.setTargetAtTime(car.shiftCutTimer>0?.047:load?.146+.052*r:.093+.024*r,t,.024);
-      const pressure=load?clamp((r-.26)*1.48+(state.boostActive?.32:0),0,1):0;
+      const pressure=load&&![1,3,4].includes(profile.id)?clamp((r-.26)*1.48+(state.boostActive?.32:0),0,1):0;
       spool+=(pressure-spool)*(1-Math.exp(-Math.min(.1,t-lastSoundTime)/(load?.24:.12)));
       lastSoundTime=t;
       turboOsc.frequency.setTargetAtTime(660+spool*1830,t,.042);
@@ -2377,7 +2407,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
 
   function spawnParticle(x, y, vx, vy, r, life, color, grow = 10) {
     if(!fx.dust||particles.length>(prefs.quality==='eco'?55:145))return; if(grow===11&&mod('violet'))color='#c499ff95';
-    particles.push({ x, y, vx, vy, r, life, maxLife: life, color, grow, tint:smokeColor()||(car.surface==='asphalt'?'#d3dce6':'#c6a083') });
+    const p=particlePool.pop()||{};p.x=x;p.y=y;p.vx=vx;p.vy=vy;p.r=r;p.life=p.maxLife=life;p.color=color;p.grow=grow;p.engine=p.splash=false;p.tint=smokeColor()||(car.surface==='asphalt'?'#d3dce6':'#c6a083');particles.push(p);
   }
 
   function drawSkidSegment(x1, y1, x2, y2, color, width) {
@@ -2809,6 +2839,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
   }
   function updateBody(dt,ctrl){
     const speed=Math.hypot(car.vx,car.vy),q=currentTrack.samples[car.sampleIdx];
+    car.heat=clamp((car.heat||0)+dt*(ctrl.brake&&speed>90?.68:-.17),0,1);
     car.roll=lerp(car.roll,clamp(car.angVel*speed*.000115,-.075,.075),dt*8);
     car.dive=lerp(car.dive,(ctrl.brake?-.052:ctrl.gas?.019:0)*Math.min(speed/100,1),dt*9);
     car.kick=Math.max(0,car.kick-dt*4);car.jumpCd=Math.max(0,car.jumpCd-dt);
@@ -2851,7 +2882,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     car.x = s0.x; car.y = s0.y; car.angle = s0.angle; followTrack=null;cameraYaw=car.angle;tracks.length=0;
     car.vx = 0; car.vy = 0; car.angVel = 0; car.steer = 0;
     car.surface = s0.surface; car.gear = '1'; car.gearNum = 1;
-    car.rpm = 0.15; car.rpmVal = 1200;
+    car.heat=0; car.rpm = 0.15; car.rpmVal = 1200;
     car.backfireTimer = 0; car.shiftCutTimer = 0; car.shiftCooldown = 0; car.prevGas = false; car.sampleIdx = 0;
     prevRearL = null; prevRearR = null;
     state.stageAwards=new Set();state.stageJumpCoins=0;
@@ -3172,7 +3203,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       flutterCooldown=Math.max(0,flutterCooldown-dt);popCooldown=Math.max(0,popCooldown-dt);
       if(ctrl.gas && car.rpm>.42) turboCharge=Math.min(1,turboCharge+dt*.85);
       if(car.prevGas && !ctrl.gas){
-        if(turboCharge>.42) playTurboFlutter(turboCharge);
+        if(turboCharge>.42&&![1,3,4].includes(profile.id)) playTurboFlutter(turboCharge);
         if(car.rpmVal>4800){car.backfireTimer=.1;playExhaustPop(true);}
         turboCharge=0;
       } else if(!ctrl.gas) turboCharge=Math.max(0,turboCharge-dt);
@@ -3837,8 +3868,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
       }
     }
     for(let i=particles.length-1;i>=0;i--){
-      const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}
-      p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.grow*dt;
+      const p=particles[i];p.life-=dt;if(p.life<=0){particlePool.push(p);particles.splice(i,1);continue;}
+      p.x+=(p.vx+Math.sin(state.time*.8)*9)*dt;p.y+=p.vy*dt;p.r+=p.grow*dt;
       const [x,y,k]=project(p.x,p.y,p.r*.65);
       c.globalAlpha=p.life/p.maxLife*.68;oval(c,p.color,x,y,k*p.r,k*p.r*.88);
     }
@@ -4807,7 +4838,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
           const tire=rgb3(i%2?'#222a35':'#171e28');
           m.quad(tire,P(-half,a,R),P(-half,b,R),P(half,b,R),P(half,a,R),5);
           for(const sgn of [-1,1]){
-            const outer=sgn*(half+.024);const c0=rgb3('#121922');
+            const outer=sgn*(half+.024);const c0=rgb3(pose.heat>.72?'#ff7434':pose.heat>.43?'#a53923':'#121922');
             m.quad(tire,P(outer,a,R),P(outer,b,R),P(outer,b,R*.71),P(outer,a,R*.71),5);
             m.tri(c0,P(outer,0,0),P(outer,a,R*.71),P(outer,b,R*.71),5);
             m.quad(metal,P(outer+sgn*.035,a,R*.71),P(outer+sgn*.035,b,R*.71),P(outer+sgn*.035,b,R*.59),P(outer+sgn*.035,a,R*.59),2);
@@ -4818,6 +4849,10 @@ body:not(.fullHud) #panelHud{font-size:12px}
       const wingH=options.wingStyle==='duck'?1.5:options.wingStyle==='gtwing'?10:options.wingStyle==='rallywing'?8.5:options.wing?7.2:Math.max(2.4,model.wing*.58);
       if((!hatch||options.wing)&&!model.offroad&&rearHit<.82)m.box(wing,side*(B*.67)-.65,-L+1,bz(-L+1),side*(B*.67)+.65,-L+3,bz(-L+1)+wingH,T,2);
       m.box(black,side*3.1-.85,-L-1.6,3,side*3.1+.85,-L+.3,4.6,T,5);
+      if(pose===car&&pose.backfireTimer>0&&!options.boost&&prefs.exhaust!=='off'){
+        const flame=clamp(pose.backfireTimer*10,0,1)*(9+4*Math.sin(state.time*106));
+        for(const k of [1,.56])m.tri(rgb3(k===1?'#ff6021':'#fff3ac'),V(side*3.1-k,-L-1.6,3),V(side*3.1+k,-L-1.6,5),V(side*3.1,-L-2-flame*k,4.4),4);
+      }
       if(options.boost){
         const len=(12+Math.sin(state.time*43+side)*2)*boostVisual;
         m.tri(rgb3('#1fb6ff'),V(side*3.1-1.15,-L-1,4),V(side*3.1+1.15,-L-1,4),V(side*3.1,-L-2-len,4.5),4);
@@ -4918,7 +4953,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     try{
       const b=worldCanvas3(),g=b.g,w=viewW,h=viewH,tr=currentTrack,S=tr.samples,N=S.length,weather=weatherNow(),cl=climate3(weather),eco=prefs.quality==='eco'||(prefs.quality==='auto'&&autoDpr<=1),wet=fx.wet&&(weather==='pluie'||weather==='nuit'||weather==='soir');
       const key=[weather==='neige',eco,fx.shadows].join('/');
-      const sizeCap=prefs.quality==='ultra'?2500000:(eco?700000:1350000);
+      const sizeCap=opt.cap2===30?490000:prefs.quality==='ultra'?2500000:(eco?700000:1350000);
       const scale=Math.min(1,Math.sqrt(sizeCap/(canvas.width*canvas.height)));
       const W=Math.max(1,Math.round(canvas.width*scale)),H=Math.max(1,Math.round(canvas.height*scale));
       const cinematic=state.mode==='title'&&menuDrive?.track===tr;
@@ -4926,7 +4961,9 @@ body:not(.fullHud) #panelHud{font-size:12px}
       const sample=S[car.sampleIdx],step=Math.min(dt,.065);
       const d=sample.dist+(car.x-sample.x)*sample.tx+(car.y-sample.y)*sample.ty;
       const target=cinematic?arcSample(tr,menuDrive.d+35).angle:arcSample(tr,d+22+Math.min(32,speed*.06)).angle;
-      const wanted=(portrait?143:115)+speed*.040+boostVisual*13,height=(portrait?84:72)+speed*.014;
+      const motion=cinematic?0:(opt.motion2??45)/100;
+      motionZ=lerp(motionZ,motion*(activeControls.brake?-16:activeControls.gas?7:0),1-Math.exp(-step*5));
+      const wanted=(portrait?143:115)*(cinematic?1:(opt.dist2||100)/100)+speed*.040+boostVisual*13+motionZ,height=(portrait?84:72)+speed*.014;
       if(followTrack!==tr){followTrack=tr;yawSpeed=0;followDist=wanted;followPitch=null;}
       if(cinematic){
         yawSpeed=0;cameraYaw=normAngle(cameraYaw+normAngle(target+.10*clamp(normAngle(car.angle-target),-1.25,1.25)-cameraYaw)*(1-Math.exp(-dt*2.5)));
@@ -4956,9 +4993,17 @@ body:not(.fullHud) #panelHud{font-size:12px}
         followPitch=lerp(followPitch??pitch,pitch,1-Math.exp(-step*10));
         pitch=followPitch;eyeZ=baseZ+Math.tan(pitch)*dist+(car.air||0)*.55;
       }
-      const eye=[car.x-Math.cos(cameraYaw)*dist,car.y-Math.sin(cameraYaw)*dist,eyeZ];
+      const inside=!photo&&!cinematic&&opt.view2>0;
+      const yaw=photo?orbit:inside?car.angle:cameraYaw;
+      const offset=photo?zoom2:inside?(opt.view2===2?3:-6):dist;
+      if(inside){eyeZ=baseZ+(car.air||0)+(opt.view2===2?18:16);pitch=.105-Math.atan(slope);}
+      if(photo){eyeZ=baseZ+car.air+zoom2*.38;pitch=.31;}
+      const eye=[car.x-Math.cos(yaw)*offset,car.y-Math.sin(yaw)*offset,eyeZ];
+      $('pilotView').style.display=inside&&opt.view2===2?'block':'none';
+      if(inside)$('pilotView').style.setProperty('--steer',car.steer*72+'deg');
       if(tr.def.alpine&&weather!=='brume')cl.density*=.64;
-      begin3(b,W,H,eye,cameraYaw,pitch,portrait?-.22:-.25,cl,car,wet,portrait?62:58);
+      begin3(b,W,H,eye,yaw,pitch,inside?0:photo?-.08:portrait?-.22:-.25,cl,car,wet,(opt.fov2||60)+(portrait?2:-2));
+      b.cv.style.transform=motion&&!inside&&!photo?'scale(1.035) rotate('+clamp(car.roll*motion*.34,-.014,.014)+'rad)':'';
       if(b.track!==tr||b.key!==key){
         const world=world3(tr,weather,eco);
         b.worldN=upload3(b,b.world,world.m,g.STATIC_DRAW);prepareProps(b,tr,eco);b.shadowN=upload3(b,b.shadow,world.shadow,g.STATIC_DRAW);
@@ -5002,10 +5047,21 @@ body:not(.fullHud) #panelHud{font-size:12px}
         if(pose&&Math.abs(o.q.id-car.sampleIdx)<55){m.anchorAt(o.q);rock3(m,pose.x,pose.y,o.radius,22,rgb3('#8c8490'),pose.spin,pose.z);}
         else if(time>=o.startedAt&&time<o.startedAt+.42){m.anchorAt(o.q);m.disk(rgb3('#ff9b36'),o.q.x+o.q.nx*o.side*50,o.q.y+o.q.ny*o.side*50,.9,11,8,4);}
       }
+      if(fx.dust&&speed>80&&!inside&&(car.surface==='gravel'||weather==='pluie'||state.hitCooldown>.10)){
+        m.anchorAt(q);
+        const spark=state.hitCooldown>.10;
+        for(let i=0;i<(eco?10:24);i++){
+          const a=(i*.618+state.time*3)%1,l=18+a*(spark?52:32),u=(i%2?1:-1)*(9+8*a),x=car.x-l*Math.cos(car.angle)-u*Math.sin(car.angle),y=car.y-l*Math.sin(car.angle)+u*Math.cos(car.angle),z=2+32*a*(1-a);
+          m.tri(rgb3(spark?'#ffca55':weather==='pluie'?'#addbf6':'#865539'),[x,y,z],[x+1,y+1,z+1],[x-car.vx*(spark?.024:.006),y-car.vy*(spark?.024:.006),z+.6],spark?4:2);
+        }
+      }
       wrecks3(m,tr,q);
       m.anchorAt(q);over.anchorAt(q);
       const poseOptions=carSettings3(eco);
-      car3(m,vehicle(),LIVERIES[state.livery],car,wheelPhase,car.steer,activeControls.brake||activeControls.hb,poseOptions);
+      if(inside){
+        const hood=(u,v,h)=>[car.x+v*Math.cos(yaw)-u*Math.sin(yaw),car.y+v*Math.sin(yaw)+u*Math.cos(yaw),car.air+h];
+        m.quad(rgb3(LIVERIES[state.livery].body),hood(-11,5,11),hood(11,5,11),hood(10,24,9),hood(-10,24,9),2);
+      }else car3(m,vehicle(),LIVERIES[state.livery],car,wheelPhase,car.steer,activeControls.brake||activeControls.hb,poseOptions);
       if(cl.night||state.boostActive){
         const cs=Math.cos(car.angle),sn=Math.sin(car.angle);
         for(const d of [-1,1]){
@@ -5020,12 +5076,12 @@ body:not(.fullHud) #panelHud{font-size:12px}
       if(glowColor())over.glow(rgb3(glowColor(),.52),car.x,car.y,.6,25,25);
       draw3(b,b.cars,upload3(b,b.cars,m,g.DYNAMIC_DRAW));
       if(cl.night)transparent3(b,b.lamps,b.lampN);
-      const c=Math.cos(cameraYaw),s=Math.sin(cameraYaw);
+      const c=Math.cos(yaw),s=Math.sin(yaw);
       // Transparent smoke particles in world space with soft radial opacity and depth testing.
       const alive=[];
       for(let i=particles.length-1;i>=0;i--){
-        const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}
-        p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.grow*dt;
+        const p=particles[i];p.life-=dt;if(p.life<=0){particlePool.push(p);particles.splice(i,1);continue;}
+        p.x+=(p.vx+Math.sin(state.time*.8)*9)*dt;p.y+=p.vy*dt;p.r+=p.grow*dt;
         if(fx.dust)alive.push(p);
       }
       alive.sort((a,b)=>(b.x-a.x)*c+(b.y-a.y)*s);
@@ -5587,6 +5643,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       $('countdownOverlay').classList.toggle('hidden', mode !== 'countdown');
     }
     $('finishOverlay').classList.toggle('hidden', mode !== 'finish');
+    if(mode==='title'||mode==='finish')$('pilotView').style.display='none';
     if (mode === 'title'){menuDrive=null;resetDamage();renderTrackCards();}
   }
 
@@ -6025,12 +6082,16 @@ function setupReward(){
     const garageOpen=state.mode==='title'&&!$('garageModal').classList.contains('hidden');
     if(garageOpen)renderGaragePreview();else garageTick=0;
     updateAudio(car.rpm,metrics.speedAbs,metrics.vLatAbs,car.surface,activeControls.gas);
-    const mark=performance.now();try{if(!garageOpen){renderWorld(dt);telemetry(ts,performance.now()-mark);}}catch(e){console.error("Rendering",e);if(fx.camera==='relief'){fx.camera='classic';storeFx();}else{console.warn('Frame skipped',e);}}finally{requestAnimationFrame(loop);}
+    if(opt.cap2&&ts-lastPaint<1000/opt.cap2-.6){requestAnimationFrame(loop);return;}
+    const paintDt=lastPaint?Math.min(.15,(ts-lastPaint)/1000):dt;
+    lastPaint=opt.cap2?ts-Math.max(0,Math.min(1000/opt.cap2-.01,ts-lastPaint-1000/opt.cap2)):ts;
+    const mark=performance.now();try{if(!garageOpen){renderWorld(paintDt);telemetry(ts,performance.now()-mark);}}catch(e){console.error("Rendering",e);if(fx.camera==='relief'){fx.camera='classic';storeFx();}else{console.warn('Frame skipped',e);}}finally{requestAnimationFrame(loop);}
   }
 
   /* ================= 12. INITIALISATION ================= */
   function init() {
     try {
+      cameraPanel();
       const strip = $('rpmStrip');
       for (let i = 0; i < 10; i++) {
         const d = document.createElement('div'); d.className = 'rpm-led'; strip.appendChild(d);
