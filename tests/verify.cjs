@@ -248,7 +248,7 @@ run(target,turboTest,[390,844],{gpu:true});run(target,turboTest,[844,390],{gpu:t
 const climbTest=`
 init();selectTrack(CLIMB);const tr=currentTrack,S=tr.samples;
 assert(tr.def.stage);assert(S.length===720);assert(Math.hypot(S[0].x-S.at(-1).x,S[0].y-S.at(-1).y)>5000);
-assert(Math.abs(S.at(-1).z/PX_PER_METER-320)<.01);assert(tr.rocks.filter(x=>x.stageObstacle).length===7);
+assert(Math.abs(S.at(-1).z/PX_PER_METER-320)<.01);assert.equal(tr.stageGaps.length,3);assert.equal(tr.stageHazards.filter(x=>x.kind==='log').length,10);assert.equal(tr.stageHazards.filter(x=>x.kind==='crate').length,7);assert.equal(tr.rocks.filter(x=>x.stageObstacle).length,19);assert.equal(S.filter(q=>q.jump).length,10);
 assert.equal(arcSample(tr,tr.totalLen+100).x,S.at(-1).x);assert.equal(findClosestSample(S.at(-1).x,S.at(-1).y,0).idx,S.length-1);
 startRace();state.mode='race';assert(state.gameType==='chrono');assert(reliefGL(STEP));updateHud();
 function place(f){const q=S[Math.round(f*(S.length-1))];Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*40,vy:q.ty*40,sampleIdx:q.id});simulate(STEP);}
@@ -265,15 +265,37 @@ init();selectTrack(CLIMB);prefs.weather='jour';startRace();state.mode='race';
 let peak=0,lift=0;const roads=new Set();
 for(let k=0;k<60*200&&state.mode==='race';k++){
  const S=currentTrack.samples,i=car.sampleIdx,v=Math.hypot(car.vx,car.vy),q=S[Math.min(i+8,S.length-1)];
- let lane=0;for(const o of currentTrack.rocks.filter(x=>x.stageObstacle)){const d=o.anchor.id-i;if(d>=-4&&d<19){const side=Math.sign((o.x-o.anchor.x)*o.anchor.nx+(o.y-o.anchor.y)*o.anchor.ny);lane=-side*28;break}}
+ let lane=0;const g=currentTrack.stageGaps.find(g=>i>=g.start-11&&i<=g.end+3);
+ if(!g){const hazards=currentTrack.stageHazards.filter(o=>o.q.id-i>=-2&&o.q.id-i<12).sort((a,b)=>a.q.id-b.q.id);const o=hazards[0];if(o&&o.kind!=='gate')lane=-o.side*32;}
+
  const x=q.x+lane*q.nx,y=q.y+lane*q.ny;
  const delta=normAngle(Math.atan2(y-car.y,x-car.x)-car.angle);
  const steer=clamp(delta*2.35,-1,1);
  let bend=0;for(let j=0;j<=10;j++)bend=Math.max(bend,Math.abs(S[Math.min(i+j,S.length-1)].curv));
- const target=clamp(280-150*bend,135,275);
+ const target=clamp(265-170*bend,145,260);
  state.raceTime+=STEP;metrics=stepPhysics(STEP,{steer,gas:v<target,brake:v>target+21,hb:false,boost:false},false);
  peak=Math.max(peak,S[car.sampleIdx].z);lift=Math.max(lift,car.air);roads.add(car.surface);
 }
 console.log('continuous ascent',state.mode,state.raceTime.toFixed(2),car.sampleIdx,'hits',state.hits,'max altitude',Math.round(peak/6.2),'lift',lift.toFixed(1),roads);
 assert.equal(state.mode,'finish');assert(peak>1980&&lift>0);
 `,[844,390],{gpu:true});
+
+run(target,`
+init();selectTrack(CLIMB);const tr=currentTrack,S=tr.samples;startRace();state.mode='race';
+for(const g of tr.stageGaps){
+ const q=S[g.start];Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*40,vy:q.ty*40,sampleIdx:q.id,stageFlight:null,stageFall:0,air:0,vz:0});
+ const t=state.raceTime,hits=state.hits;
+ for(let k=0;k<30;k++){stepPhysics(STEP,{},false);if(car.sampleIdx<g.start-5)break;}
+ assert(car.sampleIdx<g.start-5);assert.equal(state.raceTime,t+4);assert.equal(state.hits,hits+1);assert.equal(car.air,0);
+ const a=S[g.start-3];Object.assign(car,{x:a.x,y:a.y,angle:a.angle,vx:a.tx*225,vy:a.ty*225,sampleIdx:a.id,stageLastJump:-1,stageFlight:null,stageFall:0,air:0,vz:0,jumpCd:0});
+ const h=state.hits;let crossed=false;
+ for(let k=0;k<120;k++){const a=S[Math.min(car.sampleIdx+6,S.length-1)];stepPhysics(STEP,{gas:true,steer:clamp(normAngle(Math.atan2(a.y-car.y,a.x-car.x)-car.angle)*2,-1,1)},false);if(car.sampleIdx>g.end+2){crossed=true;break;}}
+ assert(crossed,'gap not crossed');assert.equal(state.hits,h);
+}
+const log=tr.stageHazards.find(o=>o.kind==='log'),q=log.q;
+Object.assign(car,{x:(log.x+log.X)/2-q.tx*19,y:(log.y+log.Y)/2-q.ty*19,angle:q.angle,vx:q.tx*150,vy:q.ty*150,sampleIdx:q.id,air:0,vz:0});
+state.hitCooldown=0;const h=state.hits;resolveImpacts(STEP);assert(state.hits>h);
+const crate=tr.props.find(o=>o.kind==='crate');hitObject(crate,crate.x,crate.y,160);assert(crate.down);assert(reliefGL(STEP));resetDamage();assert(!crate.down);
+fx.camera='classic';renderWorld(STEP);drawMinimap();
+console.log('3 ravines: fail/recovery +4 s, crossing, log collision, destructible crates, 2D and WebGL OK');
+`,[390,844],{gpu:true});
