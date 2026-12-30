@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1730">
-<meta name="driftezikk-version" content="2026-12-29-cimes-2">
+<meta name="driftezikk-version" content="2026-12-30-expedition-1">
 <title>DRIFTEZIKK, le rallye de Louis</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg">
 <style>
@@ -1082,6 +1082,9 @@ body:not(.fullHud) #panelHud{font-size:12px}
  .fullHud #telemetryWrap{bottom:calc(var(--safe-b) + 22px);max-width:94vw}
  .fullHud .telemetry-bar{flex-wrap:wrap;justify-content:center}
 }
+
+.route-modal{width:min(760px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain}.route-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.route-grid .track-card{text-align:left}.route-grid .track-card canvas{width:100%;height:auto}.route-type{font-size:.68rem;color:#cbd5e1}.route-preview{display:flex;align-items:center;gap:12px;padding:5px 9px;border:1px solid #ffffff25;border-radius:12px;background:#0b1528b8;max-width:390px;width:100%;text-align:left}.route-preview canvas{width:105px;border-radius:8px}.route-preview small{display:block;color:#a6b8cf}.coin-symbol{color:#fbbf24;font-weight:900}.account-modal{max-width:400px}.account-modal label{display:grid;gap:4px;margin:12px 0}.account-modal input{background:#101b30;border:1px solid #617089;border-radius:8px;color:white;font:inherit;padding:12px;width:100%;box-sizing:border-box}.account-modal a{color:#fbbf24}.account-modal p{color:#dbeafe;line-height:1.4}.account-modal small{color:#a6b8cf}.title-actions{flex-wrap:wrap}
+@media(max-width:600px){.route-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.route-preview canvas{width:85px}.route-preview{max-width:320px}}
 </style>
 </head>
 <body>
@@ -1092,9 +1095,9 @@ body:not(.fullHud) #panelHud{font-size:12px}
 <!-- ÉCRAN TITRE (3 ZONES) -->
 <div id="titleOverlay">
   <div class="title-top">
-    <span class="brand-pill">LE RALLYE DE LOUIS • ÉDITION CIMES</span>
+    <span class="brand-pill">LE RALLYE DE LOUIS • ÉDITION EXPÉDITION</span>
     <div class="title-actions">
-      <button class="btn btn-sm" id="openGarageBtn" type="button">Garage</button>
+      <button class="btn btn-sm" id="openAccountBtn" type="button">Compte</button><button class="btn btn-sm" id="openGarageBtn" type="button">Garage</button>
       <button class="btn btn-sm" id="openChallengesBtn" type="button">Défis</button>
       <button class="btn btn-sm" id="openSettingsBtn" type="button">Réglages</button>
     </div>
@@ -1110,7 +1113,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       <button class="btn btn-primary" id="playBtn" type="button" disabled>JOUER</button><small id="bootStatus" style="color:#ffdc91;max-width:180px" role="status">Chargement…</small>
 <span id="starSummary">★ 0/27</span><span id="wallet"></span>
     </div>
-<div class="tools"><select id="raceMode" aria-label="Discipline"><option value="chrono">Chrono</option><option value="pure">Drift pur</option><option value="endless">Sans fin</option><option value="gym">Gymkhana</option><option value="free">Drift libre</option></select><button id="nextPage">Circuits 5–8 →</button><button type="button" id="cimes" aria-pressed="false" title="La Route des Cimes • 450 m de dénivelé"><svg viewBox="0 0 32 22" width="22" height="16" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M2 20 14 2l12 18H2Zm6-9 5 1 3-3 5 4M19 9l4-5 8 15h-4"/></svg> Les Cimes</button></div>    <div class="track-grid" id="trackGrid"></div>
+<div class="tools"><select id="raceMode" aria-label="Discipline"><option value="chrono">Chrono</option><option value="pure">Drift pur</option><option value="endless">Sans fin</option><option value="gym">Gymkhana</option><option value="free">Drift libre</option></select><button id="chooseRoute" type="button">Choisir un parcours</button></div><div id="routePreview" class="route-preview"></div>
   </div>
 
   <div class="title-footer">
@@ -1118,6 +1121,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
   </div>
 </div>
 
+<div id="routeModal" class="modal-backdrop hidden"><div class="modal-card panel route-modal"><div class="modal-head"><div class="modal-title">Choisir un parcours</div><button class="btn btn-sm" id="closeRouteBtn">Fermer</button></div><div class="track-grid route-grid" id="trackGrid"></div></div></div>
+<div id="accountModal" class="modal-backdrop hidden"><div class="modal-card panel account-modal"><div class="modal-head"><div class="modal-title">Mon compte</div><button class="btn btn-sm" id="closeAccountBtn">Fermer</button></div><p id="accountStatus" role="status">Mode invité · progression sur cet appareil.</p><div id="accountFields"><label>Pseudo<input id="accountUser" autocomplete="username" maxlength="24" autocapitalize="none" spellcheck="false"></label><label>Mot de passe<input id="accountPass" type="password" autocomplete="current-password" maxlength="128"></label><small>8 caractères minimum. Aucun e-mail demandé. Garde bien ton mot de passe.</small><div class="tools"><button id="accountLogin">Connexion</button><button id="accountRegister">Créer un compte</button></div></div><div class="tools"><button id="accountSync" class="hidden">Synchroniser</button><button id="accountLogout" class="hidden">Déconnexion</button></div><a id="accountLink" class="hidden" href="https://driftezikk-louis-beta-25d.giddyflour66.chatgpt.site">Ouvrir la version avec comptes</a></div></div>
 <!-- MODALE GARAGE -->
 <div id="garageModal" class="modal-backdrop hidden">
   <div class="modal-card panel">
@@ -1393,9 +1398,114 @@ body:not(.fullHud) #panelHud{font-size:12px}
     const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
     return s - Math.floor(s);
   };
-  const sGet = (k) => { try { return localStorage.getItem('beta25:'+k)??localStorage.getItem(k); } catch (e) { return null; } };
+  // La progression locale reste indépendante du stockage de session (cookie HttpOnly).
+  const localRead=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
+  const localWrite=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(_){return false}};
+  const progressKey=k=>k==='atelier'||/^(speciale_(stars|best|bestmeta|best_drift|ghost|hist)|dz_record_v2)_\d+$/.test(k);
+  const cloudKey=k=>k==='atelier'||/^speciale_(stars|best|bestmeta|best_drift)_\d+$/.test(k);
+  let accountName=localRead('dz:active')||'',accountReady=false,accountOnline=false,accountBusy=false,accountTimer=null;
+  if(!/^[a-z0-9_-]{3,24}$/.test(accountName))accountName='';
+  const scopeKey=(k,n=accountName)=>n&&progressKey(k)?'dz:account:'+n+':'+k:'beta25:'+k;
+  const accountMeta=(n=accountName)=>{try{return JSON.parse(localRead('dz:sync:'+n))||{rev:0,dirty:false}}catch(_){return {rev:0,dirty:false}}};
+  const writeMeta=(v,n=accountName)=>localWrite('dz:sync:'+n,JSON.stringify(v));
+  const sGet=k=>localRead(scopeKey(k))??(!accountName||!progressKey(k)?localRead(k):null);
   let storageWarning=false;
-  const sSet = (k, v) => { try { localStorage.setItem('beta25:'+k, v); return true; } catch (e) {storageWarning=true;return false;} };
+  const sSet=(k,v)=>{
+    const key=scopeKey(k),val=String(v);
+    if(localRead(key)===val)return true;
+    if(!localWrite(key,val)){storageWarning=true;return false;}
+    if(accountName&&cloudKey(k)){const m=accountMeta();m.dirty=true;writeMeta(m);scheduleAccount();}
+    return true;
+  };
+  function cloudKeys(){return ['atelier',...TRACK_DEFS.flatMap((_,i)=>['stars','best','bestmeta','best_drift'].map(k=>'speciale_'+k+'_'+i))]}
+  function snapshot(n=accountName){
+    const data={};for(const k of cloudKeys()){const v=localRead(scopeKey(k,n))??(!n?localRead(k):null);if(v!==null)data[k]=v;}return data;
+  }
+  function applySnapshot(data,n){
+    for(const k of cloudKeys()){
+      const key=scopeKey(k,n),v=data[k];
+      if(typeof v==='string')localWrite(key,v);else try{localStorage.removeItem(key)}catch(_){}
+    }
+    // Supprimer les fantômes incompatibles avec un record venu d'un autre appareil.
+    for(let i=0;i<TRACK_DEFS.length;i++){
+      const k='dz_record_v2_'+i,key=scopeKey(k,n);try{const old=JSON.parse(localRead(key));if(old&&(!data['speciale_best_'+i]||Math.abs(old.time-Number(data['speciale_best_'+i]))>.005))localStorage.removeItem(key)}catch(_){}
+    }
+  }
+  function changeAccount(n){
+    accountName=n;localWrite('dz:active',n);starsCache=null;
+    const a=sJSON('atelier',{})||{},allowed=shop.map(x=>x[0]);
+    profile={coins:Number.isSafeInteger(a.coins)&&a.coins>=0?a.coins:0,owned:Array.isArray(a.owned)?a.owned.filter(k=>allowed.includes(k)):[],mods:Array.isArray(a.mods)?a.mods.filter(k=>allowed.includes(k)):[],id:Number.isInteger(a.id)&&models[a.id]&&models[a.id].stars<=totalStars()?a.id:0};
+    state.livery=Object.prototype.hasOwnProperty.call(LIVERIES,a.paint)&&LIVERIES[a.paint].stars<=totalStars()?a.paint:'blue';
+    pick=profile.id;loadTrackRecords(state.trackIdx);saveGarage();renderTrackCards();renderLiveryList();showModel();accountDisplay();
+  }
+  function accountDisplay(message){
+    $('openAccountBtn').textContent=accountName?'◉ '+accountName:'Compte';
+    $('accountFields').classList.toggle('hidden',!accountReady||!!accountName&&accountOnline);
+    $('accountLogout').classList.toggle('hidden',!accountName);
+    $('accountSync').classList.toggle('hidden',!accountName||!accountOnline);
+    $('accountLink').classList.toggle('hidden',accountReady||typeof location==='undefined'||location.hostname.endsWith('.chatgpt.site'));
+    $('accountStatus').textContent=message||(accountName?(accountMeta().dirty?'Progression locale en attente de synchronisation.':'Compte '+accountName+' · '+(accountOnline?'synchronisé':'hors connexion')):accountReady?'Mode invité · progression sur cet appareil.':'Mode invité · les comptes sont disponibles sur la version hébergée.');
+  }
+  async function accountApi(path,body){
+    const response=await fetch('./api/account/'+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+    const out=await response.json();if(!response.ok){const e=new Error(out.error||'Service indisponible');e.status=response.status;e.data=out;throw e;}return out;
+  }
+  function scheduleAccount(){if(!accountOnline||!accountName)return;clearTimeout(accountTimer);accountTimer=setTimeout(()=>syncAccount(),500)}
+  async function syncAccount(){
+    if(!accountName||!accountOnline||accountBusy)return;
+    const n=accountName,m=accountMeta(n);if(!m.dirty)return;
+    accountBusy=true;const data=snapshot(n);
+    try{
+      const out=await accountApi('save',{rev:m.rev,data});
+      if(accountName===n){const dirty=JSON.stringify(data)!==JSON.stringify(snapshot(n));writeMeta({rev:out.rev,dirty},n);accountDisplay();}
+    }catch(e){
+      if(e.status===409){accountOnline=false;accountDisplay('Conflit entre deux appareils. Reconnecte-toi au menu pour choisir la sauvegarde.');}
+      else {if(e.status===401)accountOnline=false;accountDisplay('Sauvegarde locale conservée · '+(e.status===401?'reconnexion nécessaire.':'synchronisation à réessayer.'));}
+    }finally{accountBusy=false;if(accountOnline&&accountName===n&&accountMeta(n).dirty&&accountMeta(n).rev!==m.rev)scheduleAccount();}
+  }
+  function connectProfile(out){
+    const n=out.name,m=accountMeta(n);
+    if(m.dirty&&m.rev!==out.rev){
+      if(typeof window.confirm==='function'&&window.confirm('Deux sauvegardes différentes. OK : conserver la progression de CET appareil à la place du cloud. Annuler : conserver celle du cloud.')){
+        writeMeta({rev:out.rev,dirty:true},n);
+      }else{applySnapshot(out.data,n);writeMeta({rev:out.rev,dirty:false},n);}
+    }else if(!m.dirty){applySnapshot(out.data,n);writeMeta({rev:out.rev,dirty:false},n);}
+    accountOnline=true;changeAccount(n);scheduleAccount();
+  }
+  async function signAccount(register){
+    if(accountBusy)return;
+    if(!accountReady){accountDisplay('Les comptes nécessitent la version hébergée avec base de données. Le mode invité reste disponible.');return;}
+    const name=$('accountUser').value.trim().toLowerCase(),password=$('accountPass').value;
+    if(!/^[a-z0-9_-]{3,24}$/.test(name)||password.length<8){accountDisplay('Pseudo : 3 à 24 lettres, chiffres, _ ou -. Mot de passe : 8 caractères minimum.');return;}
+    accountBusy=true;
+    try{const out=await accountApi(register?'register':'login',{name,password,...(register?{data:snapshot('')}: {})});
+      $('accountPass').value='';connectProfile(out);
+    }catch(e){accountDisplay(e.message||'Connexion impossible.');}
+    finally{accountBusy=false;scheduleAccount();}
+  }
+  function setupAccount(){
+    $('openAccountBtn').onclick=()=>{accountDisplay();$('accountModal').classList.remove('hidden')};
+    $('closeAccountBtn').onclick=()=>{$('accountPass').value='';$('accountModal').classList.add('hidden')};
+    $('accountLogin').onclick=()=>signAccount(false);$('accountRegister').onclick=()=>signAccount(true);
+    $('accountSync').onclick=()=>syncAccount();
+    $('accountLogout').onclick=async()=>{
+      if(accountBusy)return;
+      if(accountOnline)await syncAccount();
+      if(accountMeta().dirty){accountDisplay('Progression non synchronisée. Reconnecte-toi avant de te déconnecter.');return;}
+      try{await accountApi('logout',{});}catch(_){accountDisplay('Déconnexion impossible hors ligne. Réessaie en ligne.');return;}
+      accountOnline=false;changeAccount('');
+    };
+    accountDisplay();
+    if(typeof location==='undefined'||!location.hostname.endsWith('.chatgpt.site'))return;
+    accountApi('session').then(out=>{
+      accountReady=true;
+      if(out.name&&!accountBusy&&state.mode==='title'&&(!accountName||accountName===out.name))connectProfile(out);
+      else if(out.name)accountDisplay('Session disponible · reconnecte-toi depuis le menu.');
+      else accountDisplay(accountName?'Session expirée · reconnecte-toi pour sauvegarder.':undefined);
+    }).catch(()=>accountDisplay('Compte indisponible pour le moment · sauvegarde locale.'));
+    window.addEventListener('online',()=>{if(accountOnline)syncAccount();});
+    window.addEventListener('focus',()=>{if(accountOnline)syncAccount();});
+  }
   const sJSON = (k, fb) => { try { const v = JSON.parse(sGet(k)); return v == null ? fb : v; } catch (e) { return fb; } };
   const vibrate = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
@@ -1479,6 +1589,10 @@ body:not(.fullHud) #panelHud{font-size:12px}
   TRACK_DEFS.push({name:'La Route des Cimes',theme:'mountain',alpine:true,roadWidth:116,
     points:[[-1300,3600],[-400,3600],[650,3470],[1020,3150],[910,2850],[180,2730],[-830,2810],[-1600,2590],[-1760,2140],[-1500,1840],[-670,1770],[360,2000],[1020,1840],[1370,1400],[1220,1050],[620,900],[-260,1010],[-770,750],[-870,370],[-490,100],[290,-60],[850,-420],[870,-940],[280,-1280],[-550,-1050],[-1410,-1120],[-1660,-1520],[-1490,-1900],[-790,-2020],[0,-1970],[580,-2240],[610,-2790],[140,-3240],[-860,-3500],[-1750,-3250],[-2480,-3610],[-3330,-3500],[-3770,-2800],[-3460,-2200],[-2850,-1800],[-2740,-1080],[-3230,-650],[-4200,-290],[-4430,260],[-4170,710],[-3420,750],[-2770,440],[-2270,650],[-2060,1010],[-2340,1400],[-3150,1490],[-3940,1780],[-3900,2320],[-3390,2620],[-2740,2540],[-2420,2850],[-2260,3450]].map(([x,y],i)=>[x,y,(i>=23&&i<=28)||(i>=39&&i<=43)?'gravel':'asphalt'])});
   MEDALS.push([159,192,244]);DRIFT_GOALS.push(2600);
+  const CLIMB=TRACK_DEFS.length;
+  TRACK_DEFS.push({name:'L’Ascension Sauvage',theme:'mountain',alpine:true,stage:true,roadWidth:120,points:[[-1000,3100],[-460,3000],[420,2460],[960,1870],[640,1350],[-360,1270],[-1050,760],[-1090,60],[-440,-460],[420,-770],[1180,-1280],[1080,-1930],[210,-2190],[-600,-2540],[-820,-3090],[-230,-3680],[540,-3960]].map(([x,y],i)=>[x,y,i>=4&&i<=12?'gravel':'asphalt'])});
+  MEDALS.push([85,110,150]);DRIFT_GOALS.push(850);
+  const routeIdx=(def,i,n)=>def?.stage?clamp(i,0,n-1):((i%n)+n)%n;
   const lapsFor=()=>currentTrack.def.alpine?1:TOTAL_LAPS;
   const gymTime=()=>currentTrack.def.alpine?240:90;
   const DIRECTION_MODES=['classic','wheel','analog','gyro','onefinger'];
@@ -1566,8 +1680,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
   function saveGarage(){
     profile.paint=state.livery;
     sSet('atelier',JSON.stringify(profile));
-    $('balance').textContent=profile.coins+' ZC';
-    $('wallet').textContent=profile.coins+' ZC';
+    $('balance').textContent='🪙 '+profile.coins;
+    $('wallet').textContent='🪙 '+profile.coins;
     $('chosen').textContent='Zikk '+vehicle().name+'  ·  '+modes[state.gameType]+'  ·  '+prefs.weather;
   }
   function showModel(){
@@ -1581,7 +1695,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     for(const [key,name,price] of shop){
       const b=document.createElement('button'),owned=profile.owned.includes(key);
       b.className='livery-chip'+(mod(key)?' active':'');
-      b.textContent=({neon:'◉',wing:'▰',or:'◈',decal:'▧',smoke:'☁',flame:'🔥',spark:'✦'}[key]||'✧')+(owned?(mod(key)?' ✓':''):' · '+price+' ZC');b.title=name;b.setAttribute('aria-label',name+' '+(owned?'acheté':price+' ZC'));
+      b.textContent=({neon:'◉',wing:'▰',or:'◈',decal:'▧',smoke:'☁',flame:'🔥',spark:'✦'}[key]||'✧')+(owned?(mod(key)?' ✓':''):' · '+price+' 🪙');b.title=name;b.setAttribute('aria-label',name+' '+(owned?'acheté':price+' 🪙'));
       b.disabled=!owned&&price>profile.coins;
       b.onclick=()=>{
         if(!profile.owned.includes(key)){
@@ -1792,16 +1906,16 @@ body:not(.fullHud) #panelHud{font-size:12px}
     const pts = def.points;
     const n = pts.length;
     const samples = [];
-    const targetSamples = def.alpine?4096:460;
+    const targetSamples = def.stage?1600:def.alpine?4096:460;
 
     for (let i = 0; i < targetSamples; i++) {
-      const f = (i / targetSamples) * n;
-      const seg = Math.floor(f);
+      const f = def.stage?i/(targetSamples-1)*(n-1):(i / targetSamples) * n;
+      const seg = def.stage?Math.min(n-2,Math.floor(f)):Math.floor(f);
       const t = f - seg;
-      const p0 = pts[(seg - 1 + n) % n];
-      const p1 = pts[seg % n];
-      const p2 = pts[(seg + 1) % n];
-      const p3 = pts[(seg + 2) % n];
+      const p0 = pts[routeIdx(def,seg-1,n)];
+      const p1 = pts[routeIdx(def,seg,n)];
+      const p2 = pts[routeIdx(def,seg+1,n)];
+      const p3 = pts[routeIdx(def,seg+2,n)];
       samples.push({
         x: catmullRom(p0[0], p1[0], p2[0], p3[0], t),
         y: catmullRom(p0[1], p1[1], p2[1], p3[1], t),
@@ -1814,17 +1928,17 @@ body:not(.fullHud) #panelHud{font-size:12px}
       // Espacement régulier, y compris au sommet des épingles.
       const raw=samples.splice(0);let length=0;
       for(let i=0;i<raw.length;i++){
-        const a=raw[i],b=raw[(i+1)%raw.length];
+        const a=raw[i],b=raw[routeIdx(def,i+1,raw.length)];
         a.dist=length;length+=Math.hypot(b.x-a.x,b.y-a.y);
       }
-      const path={samples:raw,totalLen:length};
-      for(let i=0;i<1920;i++)samples.push({...arcSample(path,length*i/1920),width:def.roadWidth});
+      const path={samples:raw,totalLen:length,def},count=def.stage?720:1920;
+      for(let i=0;i<count;i++)samples.push({...arcSample(path,length*i/(def.stage?count-1:count)),width:def.roadWidth});
     }
     let totalLen = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let i = 0; i < samples.length; i++) {
       const s = samples[i];
-      const prev = samples[(i - 1 + samples.length) % samples.length];
-      const next = samples[(i + 1) % samples.length];
+      const prev = samples[routeIdx(def,i-1,samples.length)];
+      const next = samples[routeIdx(def,i+1,samples.length)];
       if (i > 0) totalLen += Math.hypot(s.x - prev.x, s.y - prev.y);
       s.dist = totalLen;
       const dx = next.x - prev.x, dy = next.y - prev.y;
@@ -1838,10 +1952,10 @@ body:not(.fullHud) #panelHud{font-size:12px}
       if (s.y > maxY) maxY = s.y;
     }
 
-    totalLen+=Math.hypot(samples[0].x-samples[samples.length-1].x,samples[0].y-samples[samples.length-1].y);
+    if(!def.stage)totalLen+=Math.hypot(samples[0].x-samples[samples.length-1].x,samples[0].y-samples[samples.length-1].y);
     for (let i = 0; i < samples.length; i++) {
-      const a = samples[(i - 5 + samples.length) % samples.length].angle;
-      const b = samples[(i + 5) % samples.length].angle;
+      const a = samples[routeIdx(def,i-5,samples.length)].angle;
+      const b = samples[routeIdx(def,i+5,samples.length)].angle;
       samples[i].curv = normAngle(b - a);
     }
 
@@ -1935,7 +2049,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       }
     }
 
-    currentTrack = { idx, def, samples, totalLen, zones, orbs, bales, tents, trees, rocks, grassPatches, worldMinX, worldMinY, worldW, worldH, skidScale, paths: buildRoadPaths(samples) };
+    currentTrack = { idx, def, samples, totalLen, zones, orbs, bales, tents, trees, rocks, grassPatches, worldMinX, worldMinY, worldW, worldH, skidScale, paths: buildRoadPaths(samples,def) };
     currentTrack.verge=[];
     for(let i=0;i<samples.length;i+=def.alpine?4:3){
       const a=samples[i],side=i%2?1:-1;
@@ -1944,6 +2058,10 @@ body:not(.fullHud) #panelHud{font-size:12px}
       if(minDistToSpline(x,y)>halfW+26+r)currentTrack.verge.push({x,y,r,type:i%9?'pine':'rock'});
     }
     initMountain(currentTrack);
+    if(def.stage)for(const [f,side] of [[.12,1],[.24,-1],[.39,1],[.53,-1],[.68,1],[.83,-1],[.92,1]]){
+      const q=samples[Math.floor(f*(samples.length-1))],lat=side*29;
+      currentTrack.rocks.push({x:q.x+q.nx*lat,y:q.y+q.ny*lat,r:13,angle:f*9,anchor:q,stageObstacle:true});
+    }
     buildObstacles(currentTrack);
     currentTrack.drivingGuide=buildDrivingGuide(currentTrack);
     currentTrack.gates=Array.from({length:8},(_,i)=>{
@@ -1955,10 +2073,10 @@ body:not(.fullHud) #panelHud{font-size:12px}
 
   function findClosestSample(x, y, hintIdx) {
     const sm = currentTrack.samples, n = sm.length;
-    let bestIdx = hintIdx >= 0 ? hintIdx % n : 0, bestD2 = Infinity;
+    let bestIdx = hintIdx >= 0 ? routeIdx(currentTrack.def,hintIdx,n) : 0, bestD2 = Infinity;
     if (hintIdx >= 0) {
       for (let off = -28; off <= 28; off++) {
-        const i = (hintIdx + off + n) % n;
+        const i = routeIdx(currentTrack.def,hintIdx+off,n);
         const d2 = (x - sm[i].x) ** 2 + (y - sm[i].y) ** 2;
         if (d2 < bestD2) { bestD2 = d2; bestIdx = i; }
       }
@@ -2010,8 +2128,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
       const c = findClosestSample(f[1], f[2], hint);
       hint = c.idx;
       let d = c.sample.dist - last;
-      if (d > total / 2) d -= total;
-      if (d < -total / 2) d += total;
+      if (!currentTrack.def.stage&&d > total / 2) d -= total;
+      if (!currentTrack.def.stage&&d < -total / 2) d += total;
       last = c.sample.dist;
       return (p += d);
     });
@@ -2287,6 +2405,12 @@ body:not(.fullHud) #panelHud{font-size:12px}
       const q=S[i],u=q.dist/tr.totalLen;
       q.id=i;q.z=0;q.grade=0;
       if(!tr.def.alpine)continue;
+      if(tr.def.stage){
+        q.z=PX_PER_METER*(320*u+11*Math.sin(u*12*Math.PI)*Math.sin(Math.PI*u));
+        const crests=[110,265,430,590],crest=Math.min(...crests.map(c=>Math.abs(i-c)));
+        q.jump=crest===0;if(crest<7)q.z+=7*(1+Math.cos(Math.PI*crest/7));
+        continue;
+      }
       q.z=high*(.5-.5*Math.cos(u*2*Math.PI))+.018*high*Math.sin(u*10*Math.PI)*Math.sin(u*2*Math.PI)**2;
       q.bridge=(u>.169&&u<.197)||(u>.751&&u<.782);
       q.tunnel=(u>.309&&u<.334)||(u>.627&&u<.650);
@@ -2295,8 +2419,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
       if(crest<5)q.z+=3.8*(1+Math.cos(Math.PI*crest/5));
     }
     for(let i=0;i<N;i++){
-      const q=S[i],a=S[(i-1+N)%N],b=S[(i+1)%N];
-      q.grade=(b.z-a.z)/Math.hypot(b.x-a.x,b.y-a.y);
+      const q=S[i],a=S[routeIdx(tr.def,i-1,N)],b=S[routeIdx(tr.def,i+1,N)];
+      q.grade=(b.z-a.z)/(Math.hypot(b.x-a.x,b.y-a.y)||1);
       tr.spatialLen+=Math.hypot(b.x-q.x,b.y-q.y,b.z-q.z);
     }
     if(!tr.def.alpine)return;
@@ -2334,7 +2458,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
         }
     }
     for(let i=0;i<N;i+=step){
-      const q=S[i],b=S[(i+step)%N];
+      const q=S[i],b=S[routeIdx(tr.def,i+step,N)];
       for(const side of [-1,1]){
         const u=(r+6)*side,x=q.x+q.nx*u,y=q.y+q.ny*u,X=b.x+b.nx*u,Y=b.y+b.ny*u;
         const outside=q.curv*side<-.035,span=Math.hypot(X-x,Y-y),n=i/(tr.def.alpine?4:6);
@@ -2347,7 +2471,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       }
     }
     if(tr.def.alpine)for(let i=0;i<N;i++){
-      const q=S[i],b=S[(i+1)%N],side=q.curv<0?-1:1;
+      const q=S[i],b=S[routeIdx(tr.def,i+1,N)],side=q.curv<0?-1:1;
       if(q.bridge||q.tunnel){
         for(const d of [-1,1]){
           const u=(r+(q.bridge?12:11))*d;
@@ -2512,7 +2636,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
 
   function getAIControls() {
     const sm = currentTrack.samples, n = sm.length;
-    const target = sm[(car.sampleIdx + (currentTrack.def.alpine?6:12)) % n];
+    if(currentTrack.def.stage&&car.sampleIdx>=n-5)resetCarOnStart();
+    const target = sm[routeIdx(currentTrack.def,car.sampleIdx+(currentTrack.def.alpine?6:12),n)];
     const diff = normAngle(Math.atan2(target.y - car.y, target.x - car.x) - car.angle);
     const steer = clamp(diff * 2.4, -1, 1);
     const sharp = Math.abs(target.curv) > 0.65;
@@ -2601,7 +2726,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       if(car.air>.7)latGrip*=.18;
     }
     // Drift auto : arrivée trop vite et braquage franc dans un virage
-    const ahead = currentTrack.samples[(car.sampleIdx + 8) % currentTrack.samples.length];
+    const ahead = currentTrack.samples[routeIdx(currentTrack.def,car.sampleIdx+8,currentTrack.samples.length)];
     const autoSliding = !isDemo && prefs.autoDrift && !ctrl.hb && turnIntensity > 0.7 && vF > 190 && Math.abs(ahead.curv) > 0.5;
     if (autoSliding) latGrip *= 0.5;
 
@@ -2866,11 +2991,16 @@ body:not(.fullHud) #panelHud{font-size:12px}
         if (state.flow <= 0) { state.flow = 0; finishRace(); return {speedAbs,kmh,vLatAbs:Math.abs(vL),isDrifting}; }
       }
 
-      const frac = car.sampleIdx / currentTrack.samples.length;
+      const frac = car.sampleIdx / (currentTrack.samples.length-(currentTrack.def.stage?1:0));
       if (frac > 0.2 && frac < 0.4) state.maxCheckpoint = Math.max(state.maxCheckpoint, 1);
       if (frac > 0.45 && frac < 0.65 && state.maxCheckpoint >= 1) state.maxCheckpoint = Math.max(state.maxCheckpoint, 2);
       if (frac > 0.7 && frac < 0.9 && state.maxCheckpoint >= 2) state.maxCheckpoint = Math.max(state.maxCheckpoint, 3);
-      if (state.maxCheckpoint === 3 && frac < 0.12) {
+      if(currentTrack.def.stage){
+        const end=currentTrack.samples[currentTrack.samples.length-1],dx=car.x-end.x,dy=car.y-end.y;
+        if(state.maxCheckpoint===3&&frac>.98&&dx*end.tx+dy*end.ty>=-2&&Math.abs(dx*end.nx+dy*end.ny)<halfW&&state.mode==='race'){
+          state.lapTimes=[state.raceTime];finishRace();
+        }
+      } else if (state.maxCheckpoint === 3 && frac < 0.12) {
         const lapT = state.raceTime - state.lapStartTime;
         state.lapTimes.push(lapT);if(openRun()&&state.lapTimes.length>2)state.lapTimes.shift(); state.lapStartTime = state.raceTime; state.maxCheckpoint = 0;
         currentTrack.orbs.forEach((o) => { o.active = true; });
@@ -2933,7 +3063,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     ctx.strokeStyle = pattern; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
     let drawing = false;
-    for (let i = 0; i <= sm.length; i++) {
+    for (let i = 0; i < sm.length+(currentTrack.def.stage?0:1); i++) {
       const s = sm[i % sm.length];
       if (s.surface === type) {
         if (!drawing) { ctx.moveTo(s.x, s.y); drawing = true; } else ctx.lineTo(s.x, s.y);
@@ -2950,36 +3080,36 @@ body:not(.fullHud) #panelHud{font-size:12px}
     return {x:lerp(a[1],b[1],f),y:lerp(a[2],b[2],f),a:normAngle(a[3]+normAngle(b[3]-a[3])*f)};
   }
 
-  function buildDetailPaths(samples,w){
+  function buildDetailPaths(samples,w,def){
     const edges=new Path2D(),red=new Path2D(),white=new Path2D();
     for(let i=0;i<samples.length;i++){
-      const a=samples[i],b=samples[(i+1)%samples.length];
+      const a=samples[i],b=samples[routeIdx(def,i+1,samples.length)];
       if(a.surface==='asphalt'&&b.surface==='asphalt')for(const side of [-1,1]){
         const h=w*.45*side;edges.moveTo(a.x+a.nx*h,a.y+a.ny*h);edges.lineTo(b.x+b.nx*h,b.y+b.ny*h);
       }
       if(i%2===0&&a.surface==='asphalt'&&Math.abs(a.curv)>.42){
-        const c=samples[(i+2)%samples.length],h=w*.49*Math.sign(a.curv),p=(i/2)%2===0?red:white;
+        const c=samples[routeIdx(def,i+2,samples.length)],h=w*.49*Math.sign(a.curv),p=(i/2)%2===0?red:white;
         p.moveTo(a.x+a.nx*h,a.y+a.ny*h);p.lineTo(c.x+c.nx*h,c.y+c.ny*h);
       }
     }
     return {edges,red,white,zones:null};
   }
-  function buildRoadPaths(samples) {
+  function buildRoadPaths(samples,def) {
     const outline = new Path2D();
     outline.moveTo(samples[0].x, samples[0].y);
     for (let i = 1; i < samples.length; i++) outline.lineTo(samples[i].x, samples[i].y);
-    outline.closePath();
+    if(!def.stage)outline.closePath();
     return {
       outline,
-      gravel: buildSurfacePath(samples, 'gravel'),
-      asphalt: buildSurfacePath(samples, 'asphalt')
+      gravel: buildSurfacePath(samples, 'gravel',def),
+      asphalt: buildSurfacePath(samples, 'asphalt',def)
     };
   }
 
-  function buildSurfacePath(samples, type) {
+  function buildSurfacePath(samples, type,def) {
     const path = new Path2D();
     let drawing = false;
-    for (let i = 0; i <= samples.length; i++) {
+    for (let i = 0; i < samples.length+(def.stage?0:1); i++) {
       const s = samples[i % samples.length];
       if (s.surface === type) {
         if (!drawing) { path.moveTo(s.x, s.y); drawing = true; }
@@ -2993,10 +3123,10 @@ body:not(.fullHud) #panelHud{font-size:12px}
 
   // Guide visuel : courbes et positions pré-calculées, indépendant de la physique.
   function arcSample(tr,d) {
-    const sm=tr.samples,len=tr.totalLen;d=((d%len)+len)%len;
+    const sm=tr.samples,len=tr.totalLen;d=tr.def?.stage?clamp(d,0,len):((d%len)+len)%len;
     let lo=0,hi=sm.length;
     while(hi-lo>1){const m=(lo+hi)>>1;if(sm[m].dist<=d)lo=m;else hi=m;}
-    const a=sm[lo],b=sm[hi%sm.length],f=(d-a.dist)/Math.max(.001,(hi===sm.length?len:b.dist)-a.dist);
+    const a=sm[lo],b=sm[routeIdx(tr.def,hi,sm.length)],f=(d-a.dist)/Math.max(.001,(hi===sm.length?len:b.dist)-a.dist);
     return {x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f),angle:normAngle(a.angle+normAngle(b.angle-a.angle)*f),surface:f<.5?a.surface:b.surface};
   }
   function buildDrivingGuide(tr){
@@ -3005,7 +3135,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       const d=i*step,p=arcSample(tr,d),c=normAngle(arcSample(tr,d+30).angle-arcSample(tr,d-30).angle);
       points.push(p);curves.push(c);
     }
-    const at=i=>curves[(i+n)%n];
+    const at=i=>curves[routeIdx(tr.def,i,n)];
     for(let i=0;i<n;i++){
       const p=points[i],local=(at(i-1)+at(i)*2+at(i+1))/4;
       const lead=(at(i+3)+at(i+4)+at(i+5))/3,exit=(at(i-3)+at(i-4)+at(i-5))/3;
@@ -3015,7 +3145,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       p.bend=Math.max(Math.abs(at(i)),Math.abs(at(i+1)),Math.abs(at(i+2)));
     }
     for(let i=0;i<n;i++){
-      const a=points[(i+n-1)%n],b=points[(i+1)%n];
+      const a=points[routeIdx(tr.def,i-1,n)],b=points[routeIdx(tr.def,i+1,n)];
       points[i].heading=Math.atan2(b.y-a.y,b.x-a.x);
     }
     return {points,step};
@@ -3031,7 +3161,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
     // Flèches détachées, à l'avant seulement. Pas de ruban dans le virage.
     for(let k=3;k<=19;k+=2){
-      const p=ps[(base+k)%n],next=ps[(base+k+2)%n];
+      if(currentTrack.def.stage&&base+k>=n)break;const p=ps[routeIdx(currentTrack.def,base+k,n)],next=ps[routeIdx(currentTrack.def,base+k+2,n)];
       const target=Math.min(guideSpeed(p,weatherNow()),guideSpeed(next,weatherNow()));
       const ratio=speed/target;
       ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.heading);
@@ -3259,7 +3389,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     const c=ctx,w=viewW,h=viewH,tr=currentTrack,S=tr.samples,N=S.length,theme=tr.def.theme;
     const weather=weatherNow(),day=weather==='jour'||weather==='neige',sunset=weather==='soir',snow=theme==='snow'||weather==='neige',eco=prefs.quality==='eco'||(prefs.quality==='auto'&&autoDpr<=1);
 
-    const speed=Math.hypot(car.vx,car.vy),s=S[car.sampleIdx],look=S[(car.sampleIdx+4)%N];
+    const speed=Math.hypot(car.vx,car.vy),s=S[car.sampleIdx],look=S[routeIdx(tr.def,car.sampleIdx+4,N)];
     const target=look.angle+clamp(normAngle(car.angle-look.angle),-1,1)*.52;
     cameraYaw=normAngle(cameraYaw+normAngle(target-cameraYaw)*(1-Math.exp(-dt*6)));
     const cs=Math.cos(cameraYaw),sn=Math.sin(cameraYaw);
@@ -3291,7 +3421,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     const reach=ultra?Infinity:eco?1000:2400;
     const half=s.width/2,wet=fx.wet&&!eco&&!day,props=[],road=[];
     for(let i=0;i<N;i+=2){
-      let a=S[i],b=S[(i+2)%N];const dx=a.x-car.x,dy=a.y-car.y,d=dx*cs+dy*sn;
+      let a=S[i],b=S[routeIdx(tr.def,i+2,N)];const dx=a.x-car.x,dy=a.y-car.y,d=dx*cs+dy*sn;
       if((d<near&&depth(b)<near)||d>reach||Math.abs(dy*cs-dx*sn)>half+70+w*.5*(1+d/focal)/zoom)continue;
       const original=a;a=clipSample(a,b);b=clipSample(b,original);const v=project(a.x,a.y);
       if(!visible(v,half+70))continue;
@@ -3713,8 +3843,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
     }
 
     m.quad(rgb3('#183452'),[-17500,-17500,-980],[17500,-17500,-980],[17500,17500,-980],[-17500,17500,-980]);
-    for(let i=0;i<N;i++){
-      const q=S[i],b=S[(i+1)%N],width=155;
+    for(let i=0;i<N-(tr.def.stage?1:0);i++){
+      const q=S[i],b=S[routeIdx(tr.def,i+1,N)],width=155;
       const span=(u,v,h,H,col,mat=0)=>m.quad(col,P(q,u,h),P(b,u,h),P(b,v,H),P(q,v,H),mat);
       // Sections jointives, sans superposition des bordures sur les lacets.
       span(-r+1.6,r-1.6,.2,.2,q.surface==='gravel'?dirt:road,1);
@@ -3814,7 +3944,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       m.anchorAt(q);l.anchorAt(q);
       if(kind==='rail'){
         m.anchorAt(null);
-        const H=tr.samples[(q.id+(tr.def.alpine?4:3))%tr.samples.length].z;
+        const H=tr.samples[routeIdx(tr.def,q.id+(tr.def.alpine?4:3),tr.samples.length)].z;
         const A=z=>[x,y,q.z+z],B=z=>[X,Y,H+z];
         for(const z of [4,9]){
           m.quad(z===4?base:rail,A(z),B(z),B(z+2),A(z+2),2);
@@ -3937,11 +4067,12 @@ body:not(.fullHud) #panelHud{font-size:12px}
       footprint(q,b,(r-1.6)*2,.20,rgb3(gravel?(canyon?'#b98b60':'#a18a70'):snow?'#667686':'#3e4c60'),1);
     }
     }
-    const start=S[0];m.anchorAt(start);
+    for(const start of tr.def.stage?[S[0],S[N-1]]:[S[0]]){m.anchorAt(start);
     for(let i=0;i<12;i++)for(let j=0;j<2;j++){const u=-r+2+i*(r-2)/6,ww=(r-2)/6;
       const P=(d,v)=>[start.x+start.tx*d+start.nx*v,start.y+start.ty*d+start.ny*v,.46];
       m.quad(rgb3((i+j)%2?'#17212f':'#eaf6ff'),P(j*6-6,u),P((j+1)*6-6,u),P((j+1)*6-6,u+ww),P(j*6-6,u+ww),6);}
     m.anchorAt(null);
+    }
     // A real distant mountain belt, plus irregular local rocks and foliage.
     for(let k=0;k<2;k++)for(let i=0;i<24;i++){
       const a=i*6.283/24+k*.16,dist=(tr.def.alpine?8200:4400)+k*2300+hash2D(i,k)*600,x=dist*Math.cos(a),y=dist*Math.sin(a);
@@ -4181,7 +4312,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       const sizeCap=prefs.quality==='ultra'?2500000:(eco?700000:1350000);
       const scale=Math.min(1,Math.sqrt(sizeCap/(canvas.width*canvas.height)));
       const W=Math.max(1,Math.round(canvas.width*scale)),H=Math.max(1,Math.round(canvas.height*scale));
-      const target=S[(car.sampleIdx+4)%N].angle;
+      const target=S[routeIdx(tr.def,car.sampleIdx+4,N)].angle;
       cameraYaw=normAngle(cameraYaw+normAngle(target+clamp(normAngle(car.angle-target),-1.25,1.25)*.54-cameraYaw)*(1-Math.exp(-dt*6)));
       const speed=Math.hypot(car.vx,car.vy),portrait=h>w,dist=(portrait?143:115)+speed*.040+boostVisual*13,height=(portrait?84:72)+speed*.014;
       const q=S[car.sampleIdx],baseZ=roadZ(q,car.x,car.y);
@@ -4340,7 +4471,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='rgba(125,98,60,.5)';ctx.lineWidth=w+28;ctx.stroke(paths.outline);
     ctx.lineWidth=w;ctx.strokeStyle=gravelPattern||'#b99264';ctx.stroke(paths.gravel);ctx.strokeStyle=asphaltPattern||'#3b424c';ctx.stroke(paths.asphalt);
     if(!currentTrack.detailPaths){
-      const detail=buildDetailPaths(sm,w);detail.zones=new Path2D();
+      const detail=buildDetailPaths(sm,w,currentTrack.def);detail.zones=new Path2D();
       for(const i of currentTrack.zones){const a=sm[i],b=sm[(i+1)%sm.length];detail.zones.moveTo(a.x,a.y);detail.zones.lineTo(b.x,b.y);}
       currentTrack.detailPaths=detail;
     }
@@ -4349,7 +4480,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     ctx.lineWidth=9;ctx.strokeStyle='#dc2626';ctx.stroke(detail.red);ctx.strokeStyle='#f8fafc';ctx.stroke(detail.white);
 
     // Ligne de départ/arrivée
-    const s0 = sm[0];
+    for(const s0 of currentTrack.def.stage?[sm[0],sm[sm.length-1]]:[sm[0]]){
     ctx.save(); ctx.translate(s0.x, s0.y); ctx.rotate(s0.angle);
     const cw = w / 10;
     for (let r = 0; r < 2; r++) {
@@ -4360,6 +4491,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     }
     ctx.restore();
 
+    }
     ctx.drawImage(skidCanvas, currentTrack.worldMinX, currentTrack.worldMinY, currentTrack.worldW, currentTrack.worldH);
 
     drawDrivingGuide(speed);
@@ -4495,7 +4627,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     const mw=minimapCanvas.width,mh=minimapCanvas.height,tr=currentTrack,sc=Math.min((mw-20)/tr.worldW,(mh-20)/tr.worldH),ox=mw/2-(tr.worldMinX+tr.worldW/2)*sc,oy=mh/2-(tr.worldMinY+tr.worldH/2)*sc;
     if(!tr.mapLayer||tr.mapLayer.width!==mw||tr.mapLayer.height!==mh){
       const layer=document.createElement('canvas');layer.width=mw;layer.height=mh;const c=layer.getContext('2d');c.lineWidth=4;c.lineCap='round';
-      for(let i=0;i<tr.samples.length;i+=2){const a=tr.samples[i],b=tr.samples[(i+2)%tr.samples.length];c.strokeStyle=a.surface==='asphalt'?'#cbd5e1':'#d97706';c.beginPath();c.moveTo(a.x*sc+ox,a.y*sc+oy);c.lineTo(b.x*sc+ox,b.y*sc+oy);c.stroke();}
+      for(let i=0;i<tr.samples.length;i+=2){const a=tr.samples[i],b=tr.samples[routeIdx(tr.def,i+2,tr.samples.length)];c.strokeStyle=a.surface==='asphalt'?'#cbd5e1':'#d97706';c.beginPath();c.moveTo(a.x*sc+ox,a.y*sc+oy);c.lineTo(b.x*sc+ox,b.y*sc+oy);c.stroke();}
       tr.mapLayer=layer;
     }
     mctx.clearRect(0,0,mw,mh);mctx.drawImage(tr.mapLayer,0,0);
@@ -4517,7 +4649,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
     g.shadowColor='#081222';g.shadowBlur=5;g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#f97316';
     g.beginPath();
     pts.forEach((p, i) => (i === 0 ? g.moveTo(p[0] * sc + ox, p[1] * sc + oy) : g.lineTo(p[0] * sc + ox, p[1] * sc + oy)));
-    g.closePath(); g.stroke();
+    if(!TRACK_DEFS[idx].stage)g.closePath(); g.stroke();
+    if(TRACK_DEFS[idx].stage){for(const [j,color] of [[0,'#4ade80'],[pts.length-1,'#fff']]){g.fillStyle=color;g.beginPath();g.arc(pts[j][0]*sc+ox,pts[j][1]*sc+oy,4,0,Math.PI*2);g.fill();}}
   }
 
 
@@ -4811,40 +4944,27 @@ body:not(.fullHud) #panelHud{font-size:12px}
   }
 
   function closeAllModals() {
-    ['garageModal', 'challengesModal', 'settingsModal', 'rulesModal'].forEach((id) => $(id).classList.add('hidden'));
+    ['garageModal', 'challengesModal', 'settingsModal', 'rulesModal','routeModal','accountModal'].forEach((id) => $(id).classList.add('hidden'));
   }
 
-  function renderTrackCards() {
-    const grid = $('trackGrid');
-    const alpine=state.trackIdx===CIME;
-    $('cimes').setAttribute('aria-pressed',String(alpine));
-    grid.classList.toggle('summit',alpine);
-    $('nextPage').textContent=alpine?'← Circuits 1–4':state.trackIdx<4?'Circuits 5–8 →':'← Circuits 1–4';
-    grid.innerHTML = '';
-    TRACK_DEFS.forEach((def, i) => {
-      if(Math.floor(i/4)!==Math.floor(state.trackIdx/4))return;
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `track-card${i === state.trackIdx ? ' active' : ''}`;
-      const best=recordBundle(i)?.time ?? savedTime(`speciale_best_${i}`);
-      card.innerHTML = `
-        <canvas width="320" height="112"></canvas>
-        <div class="track-name">${def.name}</div>
-        ${alpine?'<small>'+((currentTrack.spatialLen/PX_PER_METER)/1000).toFixed(1).replace('.',',')+' km · 450 m D+ · Asphalte & terre</small>':''}
-        <div class="track-meta"><span>${best ? formatTime(parseFloat(best)) : '--:--.--'}</span><span class="track-stars">${starText(starBits(i))}</span></div>
-      `;
-      card.addEventListener('click', () => {
-        state.trackIdx = i;
-        buildTrack(i);
-        resetCarOnStart();
-        particles.length = 0;
-        cam.x = car.x; cam.y = car.y;
-        renderTrackCards();
-      });
-      grid.appendChild(card);
-      drawTrackMini(card.querySelector('canvas'), i);
+  function selectTrack(i){
+    if(i!==state.trackIdx){state.trackIdx=i;buildTrack(i);resetCarOnStart();particles.length=0;cam.x=car.x;cam.y=car.y;}
+    if(currentTrack.def.stage)state.gameType='chrono';
+    $('routeModal').classList.add('hidden');renderTrackCards();syncSettingsUI();
+  }
+  function renderTrackCards(){
+    const grid=$('trackGrid');grid.innerHTML='';
+    TRACK_DEFS.forEach((def,i)=>{
+      const card=document.createElement('button');card.type='button';card.className='track-card'+(i===state.trackIdx?' active':'');
+      const best=recordBundle(i)?.time??savedTime('speciale_best_'+i);
+      card.innerHTML='<canvas width="320" height="112"></canvas><div class="track-name">'+def.name+'</div><div class="route-type">'+(def.stage?'↑ Montée · arrivée':def.alpine?'Montagne · boucle':'Circuit')+'</div><div class="track-meta"><span>'+(best?formatTime(best):'—')+'</span><span class="track-stars">'+starText(starBits(i))+'</span></div>';
+      card.addEventListener('click',()=>selectTrack(i));grid.appendChild(card);drawTrackMini(card.querySelector('canvas'),i);
     });
-    $('starSummary').textContent = `★ ${totalStars()}/${TRACK_DEFS.length*3}`;
+    const def=TRACK_DEFS[state.trackIdx],preview=$('routePreview');
+    preview.innerHTML='<canvas width="240" height="92"></canvas><div><b>'+def.name+'</b><small>'+(def.stage?'Montée · '+(currentTrack.spatialLen/PX_PER_METER/1000).toFixed(1)+' km · 320 m de montée':def.alpine?'Circuit de montagne · 450 m':'Circuit · '+(currentTrack.totalLen/PX_PER_METER/1000).toFixed(1)+' km par tour')+'</small></div>';
+    drawTrackMini(preview.querySelector('canvas'),state.trackIdx);
+    $('raceMode').disabled=!!def.stage;if(def.stage)state.gameType='chrono';$('raceMode').value=state.gameType;
+    $('starSummary').textContent='★ '+totalStars()+'/'+TRACK_DEFS.length*3;
   }
 
   function renderLiveryList() {
@@ -4901,7 +5021,9 @@ body:not(.fullHud) #panelHud{font-size:12px}
   }
 
   function startRace() {
+    if(accountBusy||!$('accountModal').classList.contains('hidden')||!$('routeModal').classList.contains('hidden'))return;
     closeAllModals();
+    if(currentTrack.def.stage)state.gameType="chrono";
     try { setPause(false); Promise.resolve(initAudio()).catch(e=>console.warn('Audio',e)); } catch(e) { console.warn("Audio au départ",e); }
     resetCarOnStart();
     skidCtx.clearRect(0, 0, skidCanvas.width, skidCanvas.height);
@@ -4933,7 +5055,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     const ranked=!['free','gym'].includes(state.gameType);
     const earned=Math.min(150,(openRun()?0:30)+Math.floor(Math.min(score/35,total*2))+(state.gameType==='gym'?gate*6:0));
     profile.coins+=earned;saveGarage();
-    $('reward').textContent=(state.gameType==='gym'?gate+'/8 portes · ':'')+'+'+earned+' ZikkCoins'+(car.wear>0?' · Dégâts '+Math.round(car.wear*100)+' %':'');
+    $('reward').textContent=(state.gameType==='gym'?gate+'/8 portes · ':'')+'+'+earned+' 🪙'+(car.wear>0?' · Dégâts '+Math.round(car.wear*100)+' %':'');
     $('copyCodeBtn').classList.toggle('hidden',!ranked);
     const isRecord = isChrono && (bestTime == null || total < bestTime);
     if(isChrono&&ghostRecording.length&&total-ghostRecording[ghostRecording.length-1][0]<=.25){
@@ -5067,8 +5189,8 @@ body:not(.fullHud) #panelHud{font-size:12px}
           }
           const total = currentTrack.totalLen, dist = currentTrack.samples[car.sampleIdx].dist;
           let dProg = dist - lastDist;
-          if (dProg > total / 2) dProg -= total;
-          if (dProg < -total / 2) dProg += total;
+          if (!currentTrack.def.stage&&dProg > total / 2) dProg -= total;
+          if (!currentTrack.def.stage&&dProg < -total / 2) dProg += total;
           progress += dProg; lastDist = dist;
           while (ghostIdx < ghostProg.length && ghostProg[ghostIdx] < progress) ghostIdx++;
         }
@@ -5086,6 +5208,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
           $('speedVal').textContent = String(metrics.kmh);
           $('gearBadge').textContent = car.gear;
           $('lapPill').textContent = openRun() ? `T${state.lap}` : `T${state.lap}/${lapsFor()}`;
+    if(currentTrack.def.stage)$('lapPill').textContent='↑ '+Math.min(100,Math.round(car.sampleIdx/(currentTrack.samples.length-1)*100))+'%';
     if(state.gameType==='gym')$('lapPill').textContent=gate+'/8 · '+Math.ceil(Math.max(0,gymTime()-state.raceTime))+' s';
           const sp = $('surfacePill'); sp.className = car.surface;
           sp.textContent = car.surface === 'asphalt' ? 'ASPHALTE' : (car.surface === 'gravel' ? 'TERRE' : 'HERBE');
@@ -5162,6 +5285,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
       $('dailyTitle').textContent = `Course du Jour • ${daily.label}`;
       $('dailyDesc').textContent = `Objectif drift : ${daily.goal} pts.`;
 
+      closeAllModals();
       initPatterns();
       buildTrack(0);
       resetCarOnStart();
@@ -5186,11 +5310,9 @@ body:not(.fullHud) #panelHud{font-size:12px}
 
       $('openGarageBtn').addEventListener('click', () => { pick=profile.id;renderLiveryList();showModel(); $('garageModal').classList.remove('hidden');renderGaragePreview(); });
       $('closeGarageBtn').addEventListener('click', () => $('garageModal').classList.add('hidden'));
-    $('cimes').onclick=()=>{state.trackIdx=CIME;buildTrack(CIME);resetCarOnStart();particles.length=0;cam.x=car.x;cam.y=car.y;renderTrackCards()};
-    $('nextPage').onclick=()=>{state.trackIdx=state.trackIdx<4?4:0;buildTrack(state.trackIdx);resetCarOnStart();particles.length=0;renderTrackCards()};
-
-
-
+    $('chooseRoute').onclick=()=>{$('routeModal').classList.remove('hidden')};
+    $('closeRouteBtn').onclick=()=>{$('routeModal').classList.add('hidden')};
+    setupAccount();
 
       $('openChallengesBtn').addEventListener('click', () => { renderRank(); $('challengesModal').classList.remove('hidden'); });
       $('closeChallengesBtn').addEventListener('click', () => $('challengesModal').classList.add('hidden'));
@@ -5199,7 +5321,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
         buildTrack(daily.idx); syncSettingsUI(); startRace();
       });
       $('duelOkBtn').addEventListener('click', () => {
-        const m = $('duelInput').value.trim().toUpperCase().match(/^DZ-([1-9])-(\d+)-(\d+)$/);
+        const m = $('duelInput').value.trim().toUpperCase().match(/^DZ-([1-9]|10)-(\d+)-(\d+)$/);
         if (!m) { $('duelMsg').textContent = 'Format attendu : DZ-1-4320-250'; return; }
         state.duel = { i: Number(m[1]) - 1, t: Number(m[2]) / 100, d: Number(m[3]) };
         state.trackIdx = state.duel.i; buildTrack(state.trackIdx);resetCarOnStart();cam.x=car.x;cam.y=car.y;renderTrackCards();
