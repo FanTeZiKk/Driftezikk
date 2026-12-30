@@ -10,9 +10,9 @@ Site de la bêta publique : https://driftezikk-officiel.giddyflour66.chatgpt.sit
 python3 release/public/build.py --root . --output build/public
 python3 release/public/build.py --root . --output build/crazygames --channel crazygames
 node release/public/test-reward.cjs
-node tests/verify5-quick.cjs build/public/index.html
-node tests/verify5-quick.cjs build/crazygames/index.html
-python3 -m zipfile -c DRIFTEZIKK-CrazyGames-candidate.zip build/crazygames/index.html build/crazygames/icon.svg
+node release/public/test-physics.cjs build/public/index.html
+node release/public/test-physics.cjs build/crazygames/index.html
+(cd build/crazygames && python3 -m zipfile -c ../../DRIFTEZIKK-CrazyGames-candidate.zip index.html icon.svg)
 ```
 
 Le ZIP doit contenir index.html à la racine (contrôler avec `python3 -m zipfile -l`).
@@ -42,3 +42,4 @@ Les sauvegardes ne sont pas transférées entre domaines.
 - Construction web et candidat portail réussie ; V5 : 15 ravins franchis à vitesse élevée, 15 chutes à faible vitesse, 10 zones solides de départ/arrivée, et dégagement des roues des 8 véhicules validés, pour les 2 éditions.
 - Tests simulés reward : refus/indisponibilité, consentement, cycle Google/CrazyGames, récompense unique et plafond, échec, timeout, restitution des commandes, aucun appel en course.
 - Cache hors connexion simulé ; index, manifeste, icône et page info. Le relais d'aperçu navigateur était indisponible ; pas de QA visuelle ni de test iPhone réel. SDK publicitaire réel non testé. Pas de soumission réelle au portail.
+- Après publication, vérification sur Chrome réel : accueil public, bouton Jouer, compte à rebours, chrono actif, pause puis retour menu observés. Pas d’erreur applicative dans ce parcours court (hors messages d'une extension du navigateur). Tests iPhone, vidéo réelle et SDK dans le portail restent à faire.
