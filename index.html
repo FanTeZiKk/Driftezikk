@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1730">
-<meta name="driftezikk-version" content="1.8.0">
-<title>DRIFTEZIKK V1.8.0 — Rally &amp; Expeditions</title>
+<meta name="driftezikk-version" content="1.9.0">
+<title>DRIFTEZIKK V1.9.0 — Rally &amp; Expeditions</title>
 <meta name="description" content="Drive, drift and explore 14 routes in DRIFTEZIKK, a free arcade rally game.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg">
 <style>
@@ -1147,7 +1147,12 @@ body:not(.fullHud) #panelHud{font-size:12px}
 <div class="tools"><button id="prevCar" aria-label="Previous">◀</button><b id="modelName"></b><button id="nextCar" aria-label="Next">▶</button></div>
 <canvas id="garageCanvas" width="720" height="285" aria-label="Drag to rotate car"></canvas><div class="garage-view-controls"><button id="garageLeft">◀</button><button id="garageSpin">Auto rotate: on</button><button id="garageRight">▶</button><span>Drag to inspect</span></div>
 <div class="tools"><span id="modelInfo"></span><button id="equip"></button></div>
-<div id="modelStats"></div>
+<details class="dzLab" id="dyno"><summary id="engineTag">Performance</summary>
+<label>Setup<select id="setup"><option value="0">Rally</option><option value="1">Drift</option><option value="2">Race</option></select></label>
+<div id="knobs"></div><canvas id="curveCanvas2" width="520" height="134"></canvas>
+<label><output id="rpm2"></output><input type="range" min="1200" max="8000" step="100" value="3500" id="rev2"></label>
+<button class="btn btn-sm" id="listen2">▶ Motor</button> <button class="btn btn-sm" id="stock2">Reset</button>
+</details><div id="modelStats"></div>
 <div class="tools"><b>WORKSHOP</b><strong id="balance"></strong></div>
 <div id="workTabs" class="work-tabs"></div><div id="workHint" role="status">Choose a category to preview parts.</div><div class="livery-list" id="liveryList"></div><div id="mods"></div><div class="work-actions"><button id="workCancel" type="button">Cancel preview</button><button id="workApply" type="button" class="btn btn-primary" disabled>Apply</button></div><small>Preview for free. Purchased parts fit all cars.</small>
 
@@ -1676,8 +1681,46 @@ body:not(.fullHud) #panelHud{font-size:12px}
     $('wallet').textContent='🪙 '+profile.coins;
     $('chosen').textContent='Zikk '+vehicle().name+'  ·  '+modes[state.gameType]+'  ·  '+({jour:'Day',nuit:'Night',pluie:'Rain',soir:'Sunset',neige:'Snow',brume:'Fog',dynamique:'Dynamic'}[prefs.weather]||prefs.weather);
   }
+  let dynoUntil=0;
+  const presets=[[0,0,0,0,0,0,0,0],[1,1,-1,0,2,1,1,0],[2,1,2,2,-1,-1,2,2]];
+  const setupOf=i=>tuning[i]??={slot:0,sets:presets.map(a=>a.slice())};
+  const getTune=i=>setupOf(i).sets[setupOf(i).slot];
+  const power2=(a,r)=>1+a[0]*(.025+.035*r)+.012*a[1]+.027*a[5]+.026*a[6];
+  function dynoPanel(){
+    const config=setupOf(pick),a=getTune(pick),m=models[pick];
+    const commit=()=>{tune=getTune(profile.id);sSet('dz-setups',JSON.stringify(tuning));graph()};
+    const graph=()=>{
+      const c=$('curveCanvas2').getContext('2d'),rpm=+$('rev2').value||3500;
+      c.fillStyle='#071421';c.fillRect(0,0,520,134);
+      for(const torque of [true,false]){
+        c.strokeStyle=torque?'#67ded3':'#ffa547';c.lineWidth=3;c.beginPath();
+        for(let x=0;x<=500;x+=5){
+          const r=x/500,f=m.acc*power2(a,r)*(.8+.19*Math.sin(Math.PI*r)-.24*r**6);
+          c.lineTo(10+x,125-69*f*(torque?1:(.15+.85*r)*1.32));
+        }c.stroke();
+      }
+      c.fillStyle='#fff';c.fillRect(10+(rpm-1200)/6800*500,4,2,124);
+      $('rpm2').textContent=rpm+' rpm · '+Math.round(100*m.acc*power2(a,(rpm-1200)/6800))+' %';
+    };
+    $('engineTag').textContent=engines[pick]+L2(' · Tuning / virtual dyno',' · Réglages / banc virtuel');
+    $('setup').value=config.slot;
+    $('setup').onchange=e=>{config.slot=+e.target.value;commit();dynoPanel()};
+    $('knobs').innerHTML='';
+    const names=fr2()?['Turbo','Échappement','Pneus','Suspension','Différentiel','Boîte courte','Allègement','Freins']:['Turbo','Exhaust','Tyres','Suspension','Differential','Short gears','Weight reduction','Brakes'];
+    names.forEach((v,i)=>{
+      const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('span');
+      input.type='range';input.min=-2;input.max=2;input.value=a[i];out.textContent=v+' · '+a[i];
+      input.oninput=()=>{a[i]=+input.value;out.textContent=v+' · '+a[i];commit()};
+      label.appendChild(out);label.appendChild(input);$('knobs').appendChild(label);
+    });
+    $('rev2').oninput=graph;
+    $('listen2').onclick=()=>{if(!prefs.soundOn){showAudioStatus('Audio: off');return}initAudio();dynoUntil=performance.now()+4500};
+    $('stock2').onclick=()=>{config.sets[config.slot]=presets[config.slot].slice();commit();dynoPanel()};
+    graph();
+  }
   function showModel(){
     const m=models[pick],locked=totalStars()<m.stars;
+    dynoPanel();
     $('modelName').textContent='ZIKK '+m.name;
     $('modelInfo').textContent=m.info;
     $('equip').disabled=locked||pick===profile.id;
@@ -2279,7 +2322,10 @@ body:not(.fullHud) #panelHud{font-size:12px}
     if (!audioReady || !audioCtx || audioCtx.state!=='running') return;
     try {
       const t = audioCtx.currentTime;
-      const mute = !prefs.soundOn || (state.mode==='film'&&filmPaused) || state.paused || state.mode === 'title' || state.mode === 'finish';
+      const bench=state.mode==='title'&&dynoUntil>performance.now()&&$('dyno').open&&!$('garageModal').classList.contains('hidden');
+      const engineId=bench?pick:profile.id;
+      if(bench){rpmNorm=(+$('rev2').value-1200)/6800;gasOn=true;speedAbs=vLatAbs=0;}
+      const mute = !prefs.soundOn || (state.mode==='film'&&filmPaused) || state.paused || (!bench&&state.mode === 'title') || state.mode === 'finish';
       if (mute) {
         spool=0;lastSoundTime=t;
         engGain.gain.setTargetAtTime(0, t, 0.08);
@@ -2292,16 +2338,16 @@ body:not(.fullHud) #panelHud{font-size:12px}
 
       engOsc1.room.gain.setTargetAtTime(currentTrack?.samples[car.sampleIdx]?.tunnel?.29:0,t,.09);
       const r=clamp(rpmNorm,0,1),load=gasOn&&!(car.shiftCutTimer>0);
-      if(engOsc1.voiceId!==profile.id){engOsc1.voiceId=profile.id;engOsc1.setPeriodicWave(engOsc1.voices[profile.id]);}
-      const cycle=(1200+6800*r)/120*vehicle().pitch*(profile.id>=6?.68:1);
+      if(engOsc1.voiceId!==engineId){engOsc1.voiceId=engineId;engOsc1.setPeriodicWave(engOsc1.voices[engineId]);}
+      const cycle=(1200+6800*r)/120*models[engineId].pitch*(engineId>=6?.68:1);
       engOsc1.frequency.setTargetAtTime(cycle,t,.022);
       engOsc2.frequency.setTargetAtTime(cycle*1.003,t,.032);
-      engFilter.frequency.setTargetAtTime((load?790:390)+r*(load?2650:970),t,.045);
+      engFilter.frequency.setTargetAtTime((load?790:390)+r*(load?2650:970)+getTune(engineId)[1]*175,t,.045);
       intake.frequency.setTargetAtTime(360+r*1550,t,.05);
       exhaustAir.gain.setTargetAtTime(load?.22+.34*r:.075,t,.03);
-      engGain.gain.setTargetAtTime(car.shiftCutTimer>0?.047:load?.146+.052*r:.093+.024*r,t,.024);
-      const pressure=load&&![1,3,4].includes(profile.id)?clamp((r-.26)*1.48+(state.boostActive?.32:0),0,1):0;
-      spool+=(pressure-spool)*(1-Math.exp(-Math.min(.1,t-lastSoundTime)/(load?.24:.12)));
+      engGain.gain.setTargetAtTime(!bench&&car.shiftCutTimer>0?.047:load?.146+.052*r:.093+.024*r,t,.024);
+      const pressure=load&&![1,3,4].includes(engineId)?clamp((r-.26)*1.48+(state.boostActive?.32:0),0,1):0;
+      spool+=(pressure-spool)*(1-Math.exp(-Math.min(.1,t-lastSoundTime)/(load?.24-.04*getTune(engineId)[0]:.12)));
       lastSoundTime=t;
       turboOsc.frequency.setTargetAtTime(660+spool*1830,t,.042);
       turboGain.gain.setTargetAtTime(.017*spool*spool,t,.055);
@@ -3008,6 +3054,9 @@ body:not(.fullHud) #panelHud{font-size:12px}
     if(weather==='neige')latGrip*=.62;
     if(!isDemo){
       const m=vehicle();latGrip*=m.grip;accelPower*=m.acc;maxSpeed*=m.top;
+      accelPower*=power2(tune,car.rpm);
+      latGrip*=1+tune[2]*(car.surface==='asphalt'?.085:-.049)+.025*tune[3]-.042*tune[4];
+      maxSpeed*=1+.022*tune[0]-.035*tune[5]+.008*tune[1];
       if(profile.id===2&&car.surface==='gravel'){latGrip*=1.14;accelPower*=1.09;}
       if(m.offroad&&car.surface==='gravel'){latGrip*=profile.id===6?1.18:1.12;accelPower*=profile.id===7?1.14:1.08;}
     }
@@ -3055,7 +3104,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     }
     if (ctrl.brake && !(currentTrack.def.stage&&car.stageFlight)) {
       if (vF > 22) {
-        vF -= 460 * dt;
+        vF -= 460 * dt*(isDemo?1:1+.105*tune[7]);
         latGrip *= 0.78;
       } else {
         vF -= 195 * dt;
@@ -3069,7 +3118,7 @@ body:not(.fullHud) #panelHud{font-size:12px}
     // Handling + aide au contre-braquage (self-aligning assist)
     const speedFactor = clamp(Math.abs(vF) / 90, 0, 1);
     const reverseSign = vF >= -5 ? 1 : -1;
-    const turnRate = 3.45*(isDemo?1:vehicle().turn) * (hb ? 1.42 : (car.surface === 'gravel' ? 1.18 : 1.04)) * (autoSliding ? 1.18 : 1);
+    const turnRate = 3.45*(isDemo?1:vehicle().turn*(1+.04*tune[3]+.025*tune[4]+.017*tune[6])) * (hb ? 1.42 : (car.surface === 'gravel' ? 1.18 : 1.04)) * (autoSliding ? 1.18 : 1);
     const fast = clamp((Math.abs(vF) - 90) / 240, 0, 1);
     const steerScale = lerp(0.92, hb ? 0.8 : 0.62, fast);
     const slipAngle = Math.atan2(vL, Math.abs(vF) + 28);
@@ -3181,18 +3230,18 @@ body:not(.fullHud) #panelHud{font-size:12px}
       car.rpmVal = 1200;
     } else {
       let g = car.gearNum || 1;
-      let curRpm = (kmh / Math.max(1, gearMaxKmh[g])) * 7600;
+      let curRpm = (kmh / Math.max(1, gearMaxKmh[g]*(isDemo?1:1-.05*tune[5]))) * 7600;
       if (car.shiftCooldown<=0 && curRpm >= 7400 && g < 6) {
         g++;
         car.gearNum = g;
         car.shiftCutTimer = 0.08; car.shiftCooldown=.35; if(!isDemo) playExhaustPop();
         car.backfireTimer = 0.14;
-        curRpm = (kmh / Math.max(1, gearMaxKmh[g])) * 7600;
+        curRpm = (kmh / Math.max(1, gearMaxKmh[g]*(isDemo?1:1-.05*tune[5]))) * 7600;
       } else if (car.shiftCooldown<=0 && curRpm < 2450 && g > 1) {
         car.shiftCooldown=.35;
         g--;
         car.gearNum = g;
-        curRpm = (kmh / Math.max(1, gearMaxKmh[g])) * 7600;
+        curRpm = (kmh / Math.max(1, gearMaxKmh[g]*(isDemo?1:1-.05*tune[5]))) * 7600;
       }
       car.gear = String(g);
       car.rpmVal = lerp(car.rpmVal,clamp(curRpm,1200,car.surface==="asphalt"?7500:7200),clamp(dt*11,0,1));
@@ -5824,6 +5873,7 @@ function setupReward(){
 }
 
   function startRace() {
+    tune=getTune(profile.id);dynoUntil=0;
     if(rewardBusy)return;
     if(accountBusy||!$('accountModal').classList.contains('hidden')||!$('routeModal').classList.contains('hidden'))return;
     closeAllModals();
