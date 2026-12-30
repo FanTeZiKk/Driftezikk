@@ -1,6 +1,6 @@
 const root=self.registration.scope;
 const prefix='dz25-'+root+'-';
-const cacheName=prefix+'1.7.6';
+const cacheName=prefix+'2.0.0-beta.1';
 const files=['index.html','manifest.webmanifest','icon.svg'].map(f=>new URL(f,root).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
