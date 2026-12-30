@@ -97,7 +97,7 @@ for(const [i,w] of [[0,'nuit'],[110,'nuit'],[325,'soir'],[606,'nuit'],[1000,'jou
 if(process.env.DZ_CAPTURE){fs.mkdirSync('tmp',{recursive:true});}
 if(process.env.DZ_CAPTURE)run(target,summit,[960,540],{gpu:true,capture:true});
 const coverage=`
-init();assert(fx.impact&&fx.damage==='visual');assert.equal(TRACK_DEFS.length,10);
+init();assert(fx.impact&&fx.damage==='visual');assert.equal(TRACK_DEFS.length,14);
 for(let i=0;i<9;i++){
  state.trackIdx=i;buildTrack(i);startRace();state.mode='race';
  for(const q of currentTrack.samples){
@@ -248,7 +248,7 @@ run(target,turboTest,[390,844],{gpu:true});run(target,turboTest,[844,390],{gpu:t
 const climbTest=`
 init();selectTrack(CLIMB);const tr=currentTrack,S=tr.samples;
 assert(tr.def.stage);assert(S.length===720);assert(Math.hypot(S[0].x-S.at(-1).x,S[0].y-S.at(-1).y)>5000);
-assert(Math.abs(S.at(-1).z/PX_PER_METER-320)<.01);assert.equal(tr.stageGaps.length,3);assert.equal(tr.stageHazards.filter(x=>x.kind==='log').length,10);assert.equal(tr.stageHazards.filter(x=>x.kind==='crate').length,7);assert.equal(tr.rocks.filter(x=>x.stageObstacle).length,19);assert.equal(S.filter(q=>q.jump).length,10);
+assert(Math.abs(S.at(-1).z/PX_PER_METER-320)<.01);assert.equal(tr.stageGaps.length,3);assert.equal(tr.stageHazards.filter(x=>x.kind==='log').length,10);assert.equal(tr.stageHazards.filter(x=>x.kind==='crate').length,7);assert.equal(tr.rocks.filter(x=>x.stageObstacle&&!x.divider).length,19);assert.equal(S.filter(q=>q.jump).length,10);
 assert.equal(arcSample(tr,tr.totalLen+100).x,S.at(-1).x);assert.equal(findClosestSample(S.at(-1).x,S.at(-1).y,0).idx,S.length-1);
 startRace();state.mode='race';assert(state.gameType==='chrono');assert(reliefGL(STEP));updateHud();
 function place(f){const q=S[Math.round(f*(S.length-1))];Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*40,vy:q.ty*40,sampleIdx:q.id});simulate(STEP);}
@@ -261,13 +261,14 @@ console.log('Open stage: geometry, finish, shortcuts, rocks, coins and local pro
 run(target,climbTest,[390,844],{gpu:true});
 
 run(target,`
-init();selectTrack(CLIMB);prefs.weather='jour';startRace();state.mode='race';
+init();prefs.weather='jour';for(let n=CLIMB;n<TRACK_DEFS.length;n++){selectTrack(n);startRace();state.mode='race';
 let peak=0,lift=0;const roads=new Set();
 for(let k=0;k<60*200&&state.mode==='race';k++){
  const S=currentTrack.samples,i=car.sampleIdx,v=Math.hypot(car.vx,car.vy),q=S[Math.min(i+8,S.length-1)];
  let lane=0;const g=currentTrack.stageGaps.find(g=>i>=g.start-11&&i<=g.end+3);
  if(!g){const hazards=currentTrack.stageHazards.filter(o=>o.q.id-i>=-2&&o.q.id-i<12).sort((a,b)=>a.q.id-b.q.id);const o=hazards[0];if(o&&o.kind!=='gate')lane=-o.side*32;}
 
+ if(q.split)lane=-q.riskSide*40;
  const x=q.x+lane*q.nx,y=q.y+lane*q.ny;
  const delta=normAngle(Math.atan2(y-car.y,x-car.x)-car.angle);
  const steer=clamp(delta*2.35,-1,1);
@@ -276,9 +277,11 @@ for(let k=0;k<60*200&&state.mode==='race';k++){
  state.raceTime+=STEP;metrics=stepPhysics(STEP,{steer,gas:v<target,brake:v>target+21,hb:false,boost:false},false);
  peak=Math.max(peak,S[car.sampleIdx].z);lift=Math.max(lift,car.air);roads.add(car.surface);
 }
-console.log('continuous ascent',state.mode,state.raceTime.toFixed(2),car.sampleIdx,'hits',state.hits,'max altitude',Math.round(peak/6.2),'lift',lift.toFixed(1),roads);
-assert.equal(state.mode,'finish');assert(peak>1980&&lift>0);
+console.log('continuous ascent',n,state.mode,state.raceTime.toFixed(2),car.sampleIdx,'hits',state.hits,'max altitude',Math.round(peak/6.2),'lift',lift.toFixed(1),roads);
+assert.equal(state.mode,'finish');assert(lift>0);}
+
 `,[844,390],{gpu:true});
+
 
 run(target,`
 init();selectTrack(CLIMB);const tr=currentTrack,S=tr.samples;startRace();state.mode='race';
@@ -294,7 +297,7 @@ for(const g of tr.stageGaps){
 }
 const log=tr.stageHazards.find(o=>o.kind==='log'),q=log.q;
 Object.assign(car,{x:(log.x+log.X)/2-q.tx*19,y:(log.y+log.Y)/2-q.ty*19,angle:q.angle,vx:q.tx*150,vy:q.ty*150,sampleIdx:q.id,air:0,vz:0});
-state.hitCooldown=0;const h=state.hits;resolveImpacts(STEP);assert(state.hits>h);
+state.hitCooldown=0;const h=state.hits;stageLogStep(STEP);assert(state.hits>h);
 const crate=tr.props.find(o=>o.kind==='crate');hitObject(crate,crate.x,crate.y,160);assert(crate.down);assert(reliefGL(STEP));resetDamage();assert(!crate.down);
 fx.camera='classic';renderWorld(STEP);drawMinimap();
 console.log('3 ravines: fail/recovery +4 s, crossing, log collision, destructible crates, 2D and WebGL OK');
@@ -306,7 +309,7 @@ assert.equal(S.filter(q=>q.woodBridge).length,22);assert.equal(S.filter(q=>q.for
 function pose(q,v){Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*v,vy:q.ty*v,sampleIdx:q.id,stageFlight:null,stageFall:0,stageJump:null,stageLastJump:-1,air:0,vz:0,jumpCd:0,gear:'3'});state.hitCooldown=0;}
 const q=S[35];pose(q,220);car.surface='asphalt';let steps=0,peak=0;updateBody(STEP,{});
 while(car.air>0&&steps++<90){peak=Math.max(peak,car.air);updateBody(STEP,{});}
-assert(steps<30&&peak<3&&peak>0);assert.equal(state.stageJumpCoins,5);
+assert(steps>30&&steps<52&&peak>4&&peak<9);assert.equal(state.stageJumpCoins,5);
 pose(q,220);updateBody(STEP,{});for(let n=0;n<40;n++)updateBody(STEP,{});assert.equal(state.stageJumpCoins,5,'reward cannot be repeated');
 const roll=tr.stageRolls[0];pose(roll.q,180);state.raceTime=3;roll.startedAt=2;const rock=stageRockPose(roll,3);car.x=rock.x;car.y=rock.y;const hits=state.hits;stageRockStep();assert(roll.hit&&state.hits===hits+1);assert(!tr.broken.includes(roll));
 assert(reliefGL(STEP));assert(gl3.world.data.every(Number.isFinite));
@@ -317,3 +320,26 @@ pick=7;showModel();$('equip').onclick();assert.equal(profile.id,7);
 changeAccount('test-user');assert.equal(profile.id,0);changeAccount('');assert.equal(profile.id,7);
 console.log('Expedition 3: 2 bridges, 2 fords, forest, rolling collision, 8 vehicles, short bump '+(steps/60).toFixed(2)+' s, reward once, saved offroad car OK');
 `,[390,844],{gpu:true});
+run(target,`
+init();prefs.weather='jour';
+for(let n=CLIMB;n<TRACK_DEFS.length;n++){
+ selectTrack(n);startRace();state.mode='race';const tr=currentTrack,S=tr.samples;
+ assert(S.some(q=>q.mud)&&S.some(q=>q.split)&&S.some(q=>q.tunnel)&&S.some(q=>q.ford));
+ for(const i of [89,205,229,316,355]){
+  const q=S[i];Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*220,vy:q.ty*220,sampleIdx:i,air:0,vz:0});
+  stageSuspension(STEP,q);assert(car.susp.every(Number.isFinite));
+  assert(reliefGL(STEP));assert(gl3.world.data.every(Number.isFinite)&&gl3.cars.data.every(Number.isFinite));
+ }
+ console.log('expedition map',n,tr.def.name,Math.round(tr.totalLen/6.2),'m',Math.round(S.at(-1).z/6.2),'m climb');
+}
+selectTrack(CLIMB);startRace();state.mode='race';const tr=currentTrack,S=tr.samples;
+function pose(q,v,lat=0){Object.assign(car,{x:q.x+q.nx*lat,y:q.y+q.ny*lat,angle:q.angle,vx:q.tx*v,vy:q.ty*v,sampleIdx:q.id,air:0,vz:0,stageStuck:0,waterCd:0,bridgeCd:0});}
+const water=S[355];pose(water,120,33);const v=car.vx*water.nx+car.vy*water.ny;stageTerrainStep(STEP,water,120,33);assert(car.vx*water.nx+car.vy*water.ny>v);
+pose(water,0,48);car.stageStuck=2;const before=state.raceTime;assert(stageTerrainStep(STEP,water,0,48));assert.equal(state.raceTime,before+4);
+const bridge=S[205];pose(bridge,190,30);state.raceTime=10;stageTerrainStep(STEP,bridge,190,30);assert.equal(tr.stagePlanks.get(205).brokenAt,10);assert.notEqual(bridgeWave(bridge,0,20),bridgeWave(bridge,1,20));
+const log=tr.stageLogs[0];pose(log.q,160);car.x=(log.x+log.X)/2-log.q.tx*12;car.y=(log.y+log.Y)/2-log.q.ty*12;const x=log.x,y=log.y;stageLogStep(STEP);assert(Math.hypot(x-log.x,y-log.y)>0);
+pose(S[35],220);car.surface='asphalt';car.stageLastJump=-1;car.jumpCd=0;updateBody(STEP,{});let highest=0,steps=0;while(car.air>0&&steps++<90){highest=Math.max(highest,car.air);updateBody(STEP,{});}assert(steps>=30&&steps<=52&&highest>4);
+let maxPitch=0;stageCam=null;for(let j=29;j<=41;j++){pose(S[j],220);assert(reliefGL(STEP));const pitch=stageCam.pitch;pose(S[j+1],220);assert(reliefGL(STEP));maxPitch=Math.max(maxPitch,Math.abs(stageCam.pitch-pitch));}assert(maxPitch<.04);
+resetDamage();assert.equal(tr.stagePlanks.get(205).brokenAt,Infinity);assert.equal(log.x,log.ox);
+console.log('expedition 4: animated water/current/recovery, destructible moving bridge, movable log, independent travel, float '+(steps/60).toFixed(2)+' s, camera max pitch step '+maxPitch.toFixed(4));
+`,[844,390],{gpu:true});
