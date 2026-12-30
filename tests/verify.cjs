@@ -259,3 +259,21 @@ assert.equal($('wallet').textContent,'🪙 '+saved);
 console.log('Open stage: geometry, finish, shortcuts, rocks, coins and local profile isolation OK');
 `;
 run(target,climbTest,[390,844],{gpu:true});
+
+run(target,`
+init();selectTrack(CLIMB);prefs.weather='jour';startRace();state.mode='race';
+let peak=0,lift=0;const roads=new Set();
+for(let k=0;k<60*200&&state.mode==='race';k++){
+ const S=currentTrack.samples,i=car.sampleIdx,v=Math.hypot(car.vx,car.vy),q=S[Math.min(i+8,S.length-1)];
+ let lane=0;for(const o of currentTrack.rocks.filter(x=>x.stageObstacle)){const d=o.anchor.id-i;if(d>=-4&&d<19){const side=Math.sign((o.x-o.anchor.x)*o.anchor.nx+(o.y-o.anchor.y)*o.anchor.ny);lane=-side*28;break}}
+ const x=q.x+lane*q.nx,y=q.y+lane*q.ny;
+ const delta=normAngle(Math.atan2(y-car.y,x-car.x)-car.angle);
+ const steer=clamp(delta*2.35,-1,1);
+ let bend=0;for(let j=0;j<=10;j++)bend=Math.max(bend,Math.abs(S[Math.min(i+j,S.length-1)].curv));
+ const target=clamp(280-150*bend,135,275);
+ state.raceTime+=STEP;metrics=stepPhysics(STEP,{steer,gas:v<target,brake:v>target+21,hb:false,boost:false},false);
+ peak=Math.max(peak,S[car.sampleIdx].z);lift=Math.max(lift,car.air);roads.add(car.surface);
+}
+console.log('continuous ascent',state.mode,state.raceTime.toFixed(2),car.sampleIdx,'hits',state.hits,'max altitude',Math.round(peak/6.2),'lift',lift.toFixed(1),roads);
+assert.equal(state.mode,'finish');assert(peak>1980&&lift>0);
+`,[844,390],{gpu:true});
