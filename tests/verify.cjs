@@ -73,7 +73,7 @@ console.log('six vehicle meshes finite');
 `;
 run(target,scenes,[844,390],{gpu:true});
 const summit=`
-init();$('cimes').onclick();startRace();state.mode='race';prefs.weather='nuit';prefs.quality='ultra';
+init();selectTrack(CIME);startRace();state.mode='race';prefs.weather='nuit';prefs.quality='ultra';
 const tr=currentTrack,S=tr.samples;
 console.log('Route',tr.totalLen,tr.spatialLen/6.2,'m',Math.min(...S.map(q=>q.z)),Math.max(...S.map(q=>q.z)),tr.props.length,'props',tr.verge.length,'verge');
 console.log('Bends',S.filter((s,i)=>i%20===0&&Math.abs(s.curv)>.5).map(s=>s.id));
@@ -97,7 +97,7 @@ for(const [i,w] of [[0,'nuit'],[110,'nuit'],[325,'soir'],[606,'nuit'],[1000,'jou
 if(process.env.DZ_CAPTURE){fs.mkdirSync('tmp',{recursive:true});}
 if(process.env.DZ_CAPTURE)run(target,summit,[960,540],{gpu:true,capture:true});
 const coverage=`
-init();assert(fx.impact&&fx.damage==='visual');assert.equal(TRACK_DEFS.length,9);
+init();assert(fx.impact&&fx.damage==='visual');assert.equal(TRACK_DEFS.length,10);
 for(let i=0;i<9;i++){
  state.trackIdx=i;buildTrack(i);startRace();state.mode='race';
  for(const q of currentTrack.samples){
@@ -107,7 +107,7 @@ for(let i=0;i<9;i++){
  }
 }
 console.log('all nine centerlines clear of collisions');
-$('cimes').onclick();startRace();state.mode='race';assert.equal(lapsFor(),1);
+selectTrack(CIME);startRace();state.mode='race';assert.equal(lapsFor(),1);
 const tr=currentTrack,S=tr.samples;
 assert(tr.spatialLen/PX_PER_METER>6400&&tr.spatialLen/PX_PER_METER<6600);
 assert(Math.abs(Math.max(...S.map(q=>q.z))/PX_PER_METER-450)<.1);
@@ -186,7 +186,7 @@ for(const mode of ['pure','chrono','endless','free','gym']){
    assert(gate===8&&state.mode==='finish');
  }
 }
-fx.camera='relief';state.mode='title';$('nextPage').onclick();assert.equal(state.trackIdx,0);$('nextPage').onclick();assert.equal(state.trackIdx,4);
+fx.camera='relief';state.mode='title';selectTrack(0);assert.equal(state.trackIdx,0);selectTrack(4);assert.equal(state.trackIdx,4);
 $('duelInput').value='DZ-9-4521-234';$('duelOkBtn').click();assert.equal(state.trackIdx,8);
 console.log('five modes, stars, records, duel 9, mountain HUD and Canvas 2D OK');
 `;
@@ -211,7 +211,7 @@ if(process.env.DZ_BENCH){
  run(target,bench,[844,390],{gpu:true});
 }
 const fullLap=`
-init();$('cimes').onclick();prefs.weather='dynamique';fx.damage='mechanical';startRace();state.mode='race';
+init();selectTrack(CIME);prefs.weather='dynamique';fx.damage='mechanical';startRace();state.mode='race';
 let peak=0,lift=0,off=0;const roads=new Set(),climates=new Set();
 for(let k=0;k<60*260&&state.mode==='race';k++){
  const S=currentTrack.samples,i=car.sampleIdx,v=Math.hypot(car.vx,car.vy),q=S[(i+5)%S.length];
@@ -245,3 +245,17 @@ $('fullHud').checked=true;$('fullHud').onchange();assert(document.body.classList
 console.log('HUD, tap to toggle, multitouch, brake, pause, depleted tank, hold, Shift OK');
 `;
 run(target,turboTest,[390,844],{gpu:true});run(target,turboTest,[844,390],{gpu:true});
+const climbTest=`
+init();selectTrack(CLIMB);const tr=currentTrack,S=tr.samples;
+assert(tr.def.stage);assert(S.length===720);assert(Math.hypot(S[0].x-S.at(-1).x,S[0].y-S.at(-1).y)>5000);
+assert(Math.abs(S.at(-1).z/PX_PER_METER-320)<.01);assert(tr.rocks.filter(x=>x.stageObstacle).length===7);
+assert.equal(arcSample(tr,tr.totalLen+100).x,S.at(-1).x);assert.equal(findClosestSample(S.at(-1).x,S.at(-1).y,0).idx,S.length-1);
+startRace();state.mode='race';assert(state.gameType==='chrono');assert(reliefGL(STEP));updateHud();
+function place(f){const q=S[Math.round(f*(S.length-1))];Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*40,vy:q.ty*40,sampleIdx:q.id});simulate(STEP);}
+place(1);assert.equal(state.mode,'race','no finish shortcut');
+place(.27);place(.51);place(.78);place(1);assert.equal(state.mode,'finish');assert(recordBundle(CLIMB).time>0);assert(profile.coins>=30);
+const saved=profile.coins;changeAccount('test-user');assert.equal(profile.coins,0);changeAccount('');assert.equal(profile.coins,saved);
+assert.equal($('wallet').textContent,'🪙 '+saved);
+console.log('Open stage: geometry, finish, shortcuts, rocks, coins and local profile isolation OK');
+`;
+run(target,climbTest,[390,844],{gpu:true});
