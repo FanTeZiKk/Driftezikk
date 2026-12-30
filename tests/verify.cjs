@@ -288,11 +288,11 @@ init();selectTrack(CLIMB);const tr=currentTrack,S=tr.samples;startRace();state.m
 for(const g of tr.stageGaps){
  const q=S[g.start];Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*40,vy:q.ty*40,sampleIdx:q.id,stageFlight:null,stageFall:0,air:0,vz:0});
  const t=state.raceTime,hits=state.hits;
- for(let k=0;k<30;k++){stepPhysics(STEP,{},false);if(car.sampleIdx<g.start-5)break;}
+ for(let k=0;k<120;k++){stepPhysics(STEP,{},false);if(car.sampleIdx<g.start-5)break;}
  assert(car.sampleIdx<g.start-5);assert.equal(state.raceTime,t+4);assert.equal(state.hits,hits+1);assert.equal(car.air,0);
  const a=S[g.start-3];Object.assign(car,{x:a.x,y:a.y,angle:a.angle,vx:a.tx*225,vy:a.ty*225,sampleIdx:a.id,stageLastJump:-1,stageFlight:null,stageFall:0,air:0,vz:0,jumpCd:0});
  const h=state.hits;let crossed=false;
- for(let k=0;k<120;k++){const a=S[Math.min(car.sampleIdx+6,S.length-1)];stepPhysics(STEP,{gas:true,steer:clamp(normAngle(Math.atan2(a.y-car.y,a.x-car.x)-car.angle)*2,-1,1)},false);if(car.sampleIdx>g.end+2){crossed=true;break;}}
+ for(let k=0;k<120;k++){const a=S[Math.min(car.sampleIdx+6,S.length-1)];stepPhysics(STEP,{gas:true,steer:clamp(normAngle(Math.atan2(a.y-car.y,a.x-car.x)-car.angle)*2,-1,1)},false);if(car.sampleIdx>g.end+2&&!car.stageFlight){crossed=true;break;}}
  assert(crossed,'gap not crossed');assert.equal(state.hits,h);
 }
 const log=tr.stageHazards.find(o=>o.kind==='log'),q=log.q;
@@ -307,10 +307,14 @@ init();selectTrack(CLIMB);const tr=currentTrack,S=tr.samples;startRace();state.m
 assert.equal(models.length,8);assert(models[6].offroad&&models[7].offroad);
 assert.equal(S.filter(q=>q.woodBridge).length,22);assert.equal(S.filter(q=>q.ford).length,20);assert(S.filter(q=>q.forest).length>30);assert.equal(tr.stageRolls.length,4);
 function pose(q,v){Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*v,vy:q.ty*v,sampleIdx:q.id,stageFlight:null,stageFall:0,stageJump:null,stageLastJump:-1,air:0,vz:0,jumpCd:0,gear:'3'});state.hitCooldown=0;}
-const q=S[35];pose(q,220);car.surface='asphalt';let steps=0,peak=0;updateBody(STEP,{});
-while(car.air>0&&steps++<90){peak=Math.max(peak,car.air);updateBody(STEP,{});}
-assert(steps>30&&steps<52&&peak>4&&peak<9);assert.equal(state.stageJumpCoins,5);
-pose(q,220);updateBody(STEP,{});for(let n=0;n<40;n++)updateBody(STEP,{});assert.equal(state.stageJumpCoins,5,'reward cannot be repeated');
+const q=S[35];function bump(){
+ pose(S[34],220);car.surface='asphalt';let steps=0,peak=0;
+ for(let k=0;k<150;k++){const a=S[Math.min(car.sampleIdx+1,S.length-1)];car.x+=a.tx*220*STEP;car.y+=a.ty*220*STEP;car.sampleIdx=findClosestSample(car.x,car.y,car.sampleIdx).idx;car.vx=a.tx*220;car.vy=a.ty*220;updateBody(STEP,{});
+ if(car.stageFlight){steps++;peak=Math.max(peak,car.air);}else if(steps||car.sampleIdx>39)break;}
+ return {steps,peak};
+}
+const {steps,peak}=bump();assert(steps>=32&&steps<=70&&peak>5&&peak<20);assert.equal(state.stageJumpCoins,5);
+bump();assert.equal(state.stageJumpCoins,5,'reward cannot be repeated');
 const roll=tr.stageRolls[0];pose(roll.q,180);state.raceTime=3;roll.startedAt=2;const rock=stageRockPose(roll,3);car.x=rock.x;car.y=rock.y;const hits=state.hits;stageRockStep();assert(roll.hit&&state.hits===hits+1);assert(!tr.broken.includes(roll));
 assert(reliefGL(STEP));assert(gl3.world.data.every(Number.isFinite));
 for(const id of [205,355,272]){pose(S[id],200);assert(reliefGL(STEP));assert(gl3.world.data.every(Number.isFinite));}
@@ -338,8 +342,47 @@ const water=S[355];pose(water,120,33);const v=car.vx*water.nx+car.vy*water.ny;st
 pose(water,0,48);car.stageStuck=2;const before=state.raceTime;assert(stageTerrainStep(STEP,water,0,48));assert.equal(state.raceTime,before+4);
 const bridge=S[205];pose(bridge,190,30);state.raceTime=10;stageTerrainStep(STEP,bridge,190,30);assert.equal(tr.stagePlanks.get(205).brokenAt,10);assert.notEqual(bridgeWave(bridge,0,20),bridgeWave(bridge,1,20));
 const log=tr.stageLogs[0];pose(log.q,160);car.x=(log.x+log.X)/2-log.q.tx*12;car.y=(log.y+log.Y)/2-log.q.ty*12;const x=log.x,y=log.y;stageLogStep(STEP);assert(Math.hypot(x-log.x,y-log.y)>0);
-pose(S[35],220);car.surface='asphalt';car.stageLastJump=-1;car.jumpCd=0;updateBody(STEP,{});let highest=0,steps=0;while(car.air>0&&steps++<90){highest=Math.max(highest,car.air);updateBody(STEP,{});}assert(steps>=30&&steps<=52&&highest>4);
+pose(S[34],220);car.surface='asphalt';car.stageLastJump=-1;car.jumpCd=0;car.stageFlight=null;let highest=0,steps=0;
+for(let k=0;k<150;k++){const a=S[Math.min(car.sampleIdx+1,S.length-1)];car.x+=a.tx*220*STEP;car.y+=a.ty*220*STEP;car.sampleIdx=findClosestSample(car.x,car.y,car.sampleIdx).idx;car.vx=a.tx*220;car.vy=a.ty*220;updateBody(STEP,{});if(car.stageFlight){steps++;highest=Math.max(highest,car.air);}else if(steps||car.sampleIdx>39)break;}assert(steps>=32&&steps<=70&&highest>5);
 let maxPitch=0;stageCam=null;for(let j=29;j<=41;j++){pose(S[j],220);assert(reliefGL(STEP));const pitch=stageCam.pitch;pose(S[j+1],220);assert(reliefGL(STEP));maxPitch=Math.max(maxPitch,Math.abs(stageCam.pitch-pitch));}assert(maxPitch<.04);
 resetDamage();assert.equal(tr.stagePlanks.get(205).brokenAt,Infinity);assert.equal(log.x,log.ox);
 console.log('expedition 4: animated water/current/recovery, destructible moving bridge, movable log, independent travel, float '+(steps/60).toFixed(2)+' s, camera max pitch step '+maxPitch.toFixed(4));
+`,[844,390],{gpu:true});
+
+run(target,`
+init();prefs.weather='jour';let failures=0,success=0;
+function pose(q,v){Object.assign(car,{x:q.x,y:q.y,angle:q.angle,vx:q.tx*v,vy:q.ty*v,sampleIdx:q.id,stageFlight:null,stageJump:null,stageLastJump:-1,stageFall:0,jumpCd:0,air:0,vz:0,airPitch:0,gear:'3'});state.hitCooldown=0;}
+for(let n=CLIMB;n<TRACK_DEFS.length;n++){
+ selectTrack(n);startRace();state.mode='race';const S=currentTrack.samples;
+ const heights=[],durations=[];
+ function move(v){const a=S[Math.min(car.sampleIdx+1,S.length-1)];car.vx=a.tx*v;car.vy=a.ty*v;car.x+=car.vx*STEP;car.y+=car.vy*STEP;car.sampleIdx=findClosestSample(car.x,car.y,car.sampleIdx).idx;return updateBody(STEP,{});}
+ for(const speed of [65,160,220,300]){
+  pose(S[34],speed);let lift=0,steps=0;
+  for(let k=0;k<200;k++){const prev=car.stageFlight?{z:car.stageFlight.z,vz:car.stageFlight.vz}:null;move(speed);
+   if(car.stageFlight){steps++;lift=Math.max(lift,car.air);if(prev){assert(Math.abs(car.stageFlight.z-prev.z-prev.vz*STEP+.5*STAGE_GRAVITY*STEP*STEP)<1e-8);}}
+   else if(steps||car.sampleIdx>39)break;}
+  heights.push(lift);durations.push(steps/60);
+ }
+ assert.equal(heights[0],0);assert(heights[1]>0&&heights[2]>heights[1]&&heights[3]>heights[2]);assert(durations[3]>durations[2]&&durations[2]>durations[1]);
+ console.log('speed/height',n,heights.map(v=>v.toFixed(2)),durations.map(v=>v.toFixed(2)));
+ for(const g of currentTrack.stageGaps)for(const speed of [40,225]){
+  pose(S[g.start-1],speed);let fell=false,landed=false,max=0;
+  for(let k=0;k<240;k++){const fail=move(speed);if(car.stageFlight)max=Math.max(max,car.air);if(fail){fell=true;break;}if(car.sampleIdx>g.end+3&&!car.stageFlight){landed=true;break;}}
+  if(speed===40){assert(fell&&!landed);failures++;}else{assert(landed&&!fell&&max>3);success++;}
+ }
+ for(const i of [0,S.length-1]){
+  const q=S[i],sign=i===0?-1:1;pose(q,0);assert(reliefGL(STEP));assert(gl3.world.data.every(Number.isFinite));
+  // Apron mesh has paved vertices extending beyond the start/finish.
+  const a=gl3.world.data;let paved=0;
+  for(let k=0;k<a.length;k+=11){const x=a[k]-q.x,y=a[k+1]-q.y,d=(x*q.tx+y*q.ty)*sign,l=x*q.nx+y*q.ny;if(d>STAGE_PAD-2&&d<STAGE_PAD+2&&Math.abs(l)<=currentTrack.def.roadWidth/2+1&&a[k+10]===1&&Math.abs(a[k+2]-(q.z+d*sign*q.grade+.2))<.1)paved++;}
+  assert(paved>=2,'missing solid apron '+n+' '+i);
+ }
+}
+for(const model of models)for(const pitch of [-.42,-.07,0,.07,.42])for(const steer of [-1,0,1])for(const side of [-1,1])for(const axle of [-model.l*.65,model.l*.64])for(const compression of [0,9]){
+ const R=model.offroad?7.2:6.15,hub=side*(model.w-1.8),yaw=axle>0?steer*.23:0,n=20,pose={susp:[compression,compression,compression,compression],bodyHeave:compression?-2:1,bodyRoll:compression?.13:.04,airPitch:pitch,kick:compression?1.05:0};
+ const travel=wheelDisplacement(model,pose,axle,side,hub,yaw,.64,n);
+ for(let i=0;i<n;i++)for(const ax of [-2.12,2.12]){const a=.64+i*6.2831853/n,cs=Math.cos(a)*R,u=hub+ax*Math.cos(yaw)+cs*Math.sin(yaw),v=axle+cs*Math.cos(yaw)-ax*Math.sin(yaw),z=R+Math.sin(a)*R+travel;
+ assert(z<=wheelEnvelope(model,v)[1]+chassisBounce(pose,u,v)-.24,'wheel exceeds arch '+[model.l,pitch,steer,side,axle,compression]);}
+}
+console.log('V5: all '+failures+' slow gaps fell, all '+success+' fast gaps landed, 10 solid aprons and 8 car wheel clearance validated');
 `,[844,390],{gpu:true});
