@@ -18,7 +18,7 @@ function cleanData(d){
    const a=JSON.parse(v),allowed=['or','decal','wing','neon','violet'],colors=['blue','red','yellow','black','zikk'];
    if(!a||!Number.isSafeInteger(a.coins)||a.coins<0||a.coins>1e9)throw new Error('Solde invalide');
    out[k]=JSON.stringify({coins:a.coins,id:Number.isInteger(a.id)&&a.id>=0&&a.id<8?a.id:0,paint:colors.includes(a.paint)?a.paint:'blue',owned:allowed.filter(x=>a.owned?.includes?.(x)),mods:allowed.filter(x=>a.mods?.includes?.(x)&&a.owned?.includes?.(x))});
-  }else if(/^speciale_(stars|best|bestmeta|best_drift)_[0-9]$/.test(k)){
+  }else if(/^speciale_(stars|best|bestmeta|best_drift)_(?:[0-9]|1[0-3])$/.test(k)){
    if(k.includes('bestmeta')){const a=JSON.parse(v);if(!a||!Number.isFinite(a.d)||!Number.isFinite(a.drift)||a.drift<0)throw new Error('Record invalide');out[k]=JSON.stringify({d:a.d,drift:a.drift});}
    else{const x=Number(v);if(!Number.isFinite(x)||x<0||x>1e9||(k.includes('stars')&&(!Number.isInteger(x)||x>7)))throw new Error('Record invalide');out[k]=String(x);}
   }
